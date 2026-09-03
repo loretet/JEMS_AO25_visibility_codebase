@@ -15,12 +15,14 @@ import numpy as np
 import xarray as xr
 import pandas as pd
 import matplotlib.pyplot as plt
+import os
 plt.rcParams['figure.dpi'] = 300
 
 #%% 1. CONFIGURATION AND REGISTRY
 # All parameters, paths, and metadata governing the analysis.
 
 RUN_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study"
+IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/Figures/"
 CONFIG = {
     'fog_thresh': 0.8,
     'higher_than_fog_thresh': False,
@@ -45,6 +47,7 @@ PERIODS = [
 
 # The registry defines HOW data is loaded and evaluated. 
 # Types: 'det' (deterministic), 'pers' (persistence), 'ens_prob' (ensemble probability)
+LOWLVLMEAN_LVLS = 7
 MODEL_REGISTRY = {
     'IFS': {
         'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day2_new_visibility_diagnostic_v1.nc',
@@ -52,7 +55,7 @@ MODEL_REGISTRY = {
     },
     'LowLvlMean': {
         'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day2_new_visibility_diagnostic_v2.nc',
-        'type': 'det', 'var': 'vis_from_hydro_lowLvlMean_7levels', 'color': 'tab:blue'
+        'type': 'det', 'var': f'vis_from_hydro_lowLvlMean_{LOWLVLMEAN_LVLS}levels', 'color': 'tab:blue'
     },
     'Persist_10min': {
         'path': f'{RUN_DIR}/model_data/AO2025_20250812-20250915_persistence_forecast_v2.nc',
@@ -72,8 +75,8 @@ FC_STYLES = {
 
 
 #%% 2. DATA PIPELINE 
-# Extract, transform, and load data uniformly to time_vec.
 
+# Extract, transform, and load data uniformly to time_vec.
 time_vec = pd.date_range(start=CONFIG['start_date'], end=CONFIG['end_date'], freq=CONFIG['time_res'], inclusive="both")
 # model_data will contain the physical visibility values.
 model_data = {}
@@ -225,8 +228,9 @@ print(final_res_low.to_string(float_format="%.3f"))
 print("=" * 67)
 
 #%% 4. VISUALIZATION
-# Dispatch processed dual structures directly to the matrix plotting function.
 
+os.makedirs(IMG_DIR, exist_ok=True)
+# Dispatch processed dual structures directly to the matrix plotting function.
 # Generate the 4x2 or 1x2 matrix oplot showing High Visibility (Col 0) and Low Visibility (Col 1)
 fig, axs = vf.plot_multi_period_performance_matrix(
     results_high=matrix_results['high'],
@@ -237,16 +241,24 @@ fig, axs = vf.plot_multi_period_performance_matrix(
     insets=True,
     plot_halves=True
 )
+fig.savefig(os.path.join(IMG_DIR, "performance_matrix.png"), dpi=300, bbox_inches="tight")
+
 
 # 2. Metrics summary (example for entire period [3], considering both halves )
 fig1, fig2 = vf.plot_metrics_summary(matrix_results["high"][2]["splits"]["Full"])
 fig1.suptitle("Windows of opportunity"); fig2.suptitle("Windows of opportunity")
+fig1.savefig(os.path.join(IMG_DIR, "metrics_summary_high_1.png"), dpi=300, bbox_inches="tight")
+fig2.savefig(os.path.join(IMG_DIR, "metrics_summary_high_2.png"), dpi=300, bbox_inches="tight")
 fig1, fig2 = vf.plot_metrics_summary(matrix_results["low"][2]["splits"]["Full"])
 fig1.suptitle("Low visibility events"); fig2.suptitle("Low visibility events")
+fig1.savefig(os.path.join(IMG_DIR, "metrics_summary_low_1.png"), dpi=300, bbox_inches="tight")
+fig2.savefig(os.path.join(IMG_DIR, "metrics_summary_low_2.png"), dpi=300, bbox_inches="tight")
 
 # 3. Ensemble diagnostics
-vf.plot_reliability_diagram(prob_fog, taf_eval['obs_event'], n_bins=20)
-vf.plot_talagrand_histogram(ens_aligned, taf_eval['obs_vis'])
+fig,ax = vf.plot_reliability_diagram(prob_fog, taf_eval['obs_event'], n_bins=20)
+fig.savefig(os.path.join(IMG_DIR, "reliab_diag.png"), dpi=300, bbox_inches="tight")
+fig,ax = vf.plot_talagrand_histogram(ens_aligned, taf_eval['obs_vis'])
+fig.savefig(os.path.join(IMG_DIR, "talagrand.png"), dpi=300, bbox_inches="tight")
 
 # 4. Flexible Visibility Summary Meteogram 
 # Programmatically parse only continuous/physical time series from the pipeline
@@ -276,6 +288,7 @@ fig_met, ax_met = vf.plot_vis_summary(
     end_date='2025-09-15'
 )
 ax_met.set_title("Log-Scale Visibility Time Series Comparison (Sub-Window Test)", fontweight='bold')
+fig_met.savefig(os.path.join(IMG_DIR, "visibility_summary.png"), dpi=300, bbox_inches="tight")
 
 
 #%% 5. SEEPS Computation and calculation
@@ -446,5 +459,6 @@ fig_seeps, ax_seeps = vf.plot_seeps_skill(
 )
 # Cut axis for visualization purposes
 ax_seeps.set_ylim(top=1.,bottom=-0.4)
+fig_seeps.savefig(os.path.join(IMG_DIR, "seeps.png"), dpi=300, bbox_inches="tight")
 
 #%%
