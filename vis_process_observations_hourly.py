@@ -177,7 +177,7 @@ os.makedirs(os.path.dirname(CONFIG['paths']['obs_out']), exist_ok=True)
 ds_hourly.to_netcdf(CONFIG['paths']['obs_out'])
 
 
-#%% 6. DIAGNOSTIC FIGURES
+#%% 6.1 DIAGNOSTIC FIGURES – Timeseries
 # Compare hourly aggregation methods and their visibility distributions.
 plot_dir = f'{IMG_DIR}/obs_processing/examples'
 os.makedirs(plot_dir, exist_ok=True)
@@ -209,7 +209,7 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     plt.close()
 
 
-
+#%% 6.2 DIAGNOSTIC FIGURES – Visibility Distributions
 
 # Compare visibility distributions across aggregation methods.
 from utils import set_nice_log_ticks
@@ -260,6 +260,7 @@ for variable in ds_hourly.data_vars:
 
 cp = sns.color_palette("colorblind")
 
+#%% 6.3 DIAGNOSTIC FIGURES – Visibility Categories
 # Compare hourly-equivalent counts across visibility categories.
 plot_dir = f'{IMG_DIR}/obs_processing'
 os.makedirs(plot_dir, exist_ok=True)
@@ -306,20 +307,14 @@ plt.ylabel('Frequency')
 
 # Annotate the percentage on top of the bars only for bars
 show_percentage = True
-if show_percentage:
-    ax = plt.gca()
-    hue_order = list(vis_cat_counts.keys())
-    target_dataset = 'visas_01min'
-    if target_dataset in hue_order:
-        container = ax.containers[hue_order.index(target_dataset)]
-        total = vis_cat_counts[target_dataset].sum()
-        for bar in container:
-            if bar.get_height() <= 0:
-                continue
-            height = bar.get_height()
-            percentage = height / total * 100
-            ax.annotate(f'{percentage:.0f}%', (bar.get_x() + bar.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=12)
 
+if show_percentage:
+    for p in plt.gca().patches:
+        if p.get_height() > 0: # check bar is larger than 0
+            height = p.get_height()
+            total = vis_cat_counts['visas_01min'].sum()
+            percentage = height / total * 100
+            plt.gca().annotate(f'{percentage:.0f}%', (p.get_x() + p.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=12)
 
 if show_percentage:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.png', dpi=300, bbox_inches='tight')
