@@ -24,10 +24,19 @@ The main analysis pipeline used to ingest xarray/pandas datasets, perform regime
 - **`setup.py`**:
 Installs all the required Python packages to make the scripts work.
 
+- **`vis_process_observations_hourly.py`**:\
+    Processes the AO2025 present-weather sensor observations to create the hourly dataset used by `vis_main.py`.
+    - Data Download: Downloads the 30-second source NetCDF data from the Bolin Centre database to `obs_data/download/` when `CONFIG['download']` is `True`.
+    - Preprocessing: Produces 1-minute and 10-minute visibility series resampled on round minute cadence for the configured analysis period.
+    - Hourly Processing: Calculates multiple hourly aggregates. The dataset used in the study is `visas10m_minimum`, the minimum 10-minute visibility in a one-hour interval centered on the hour.
+    - Output: Writes `obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc` for use by the main analysis pipeline.
+    - Configuration: Set `RUN_DIR` and `IMG_DIR` to local directories before execution.
+    - Data Reference: Brooks, I. and Schulte, L. (2026). *Visibility data from a present weather sensor on the 7th deck of icebreaker Oden, expedition Canada-Sweden Arctic Ocean, 2025*, dataset version 1, Bolin Centre Database. https://doi.org/10.17043/oden-ao-2025-present-weather-1
+
 ###  Work in progress.
 
 **To do**:
-- add other scripts (data pre processing + case analysis in Matlab)
+- add other scripts (case analysis in Matlab)
 - add link to reference data (e.g. Bolin centre + IFS)
 - add paper reference/links
 - fix headers in the scripts
