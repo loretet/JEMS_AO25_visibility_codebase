@@ -10,6 +10,7 @@
 # %%
 import requests
 import zipfile
+import io
 import os
 import xarray as xr
 import matplotlib.pyplot as plt
@@ -43,7 +44,6 @@ CONFIG = {
 # Download and extract the raw observations when needed.
 if CONFIG['download']:
     link = CONFIG['download_link']
-
     print(f"Ensuring download path exists: {CONFIG['paths']['obs_in_dir']}")
     os.makedirs(CONFIG['paths']['obs_in_dir'], exist_ok=True)
 
@@ -51,21 +51,11 @@ if CONFIG['download']:
     file_path = os.path.join(CONFIG['paths']['obs_in_dir'], file_name)
     if not os.path.exists(file_path):
         print(f"Downloading observation data from {link} to {CONFIG['paths']['obs_in_dir']}")
-        with requests.get(link, stream=True, timeout=60) as r:
-            r.raise_for_status()
-            with open(file_path, 'wb') as f:
-                for chunk in r.iter_content(chunk_size=8192):
-                    if chunk:
-                        f.write(chunk)
-    extracted_obs_file = os.path.join(CONFIG['paths']['obs_in_dir'], CONFIG['paths']['obs_in_file'])
-    if not os.path.exists(extracted_obs_file):
-        extract_dir = os.path.abspath(CONFIG['paths']['obs_in_dir'])
-        with zipfile.ZipFile(file_path) as z:
-            for member in z.infolist():
-                member_path = os.path.abspath(os.path.join(extract_dir, member.filename))
-                if member_path != extract_dir and not member_path.startswith(extract_dir + os.sep):
-                    raise ValueError(f"Unsafe zip member path: {member.filename}")
-            z.extractall(extract_dir)
+        r = requests.get(link)
+        with open(file_path, 'wb') as f:
+            f.write(r.content)
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            z.extractall(os.path.join(CONFIG['paths']['obs_in_dir']))
 
 
 
@@ -132,15 +122,14 @@ vis_hourly_1min = vis_hourly_1min.drop_vars('quantile')
 vis_hourly_10mminimum = ds_start.vis_10min.resample(time10='1h', origin='start').min(dim='time10')
 
 def harmonic_mean(data, axis):
-    valid_data = np.where((data > 0) & np.isfinite(data), data, np.nan)
-    reciprocal_sum = np.nansum(1.0 / valid_data, axis=axis)
-    valid_count = np.sum(~np.isnan(valid_data), axis=axis)
-    return np.where((valid_count > 0) & (reciprocal_sum > 0), valid_count / reciprocal_sum, np.nan)
+    return len(data) / np.sum(1.0 / data, axis=axis)
 
 
 # Hourly harmonic and arithmetic means of the 1- and 10-minute series.
-vis_hourly_01mharmonic = ds_start.vis_1min.resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.time01)
-vis_hourly_10mharmonic = ds_start.vis_10min.resample(time10='1h', origin='start').reduce(harmonic_mean).assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}))
+vis_hourly_01mharmonic = ds_start.vis_1min.resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
+vis_hourly_01mharmonic
+vis_hourly_10mharmonic = ds_start.vis_10min.resample(time10='1h', origin='start').reduce(harmonic_mean).assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}) + pd.Timedelta(minutes=30))
+vis_hourly_10mharmonic
 
 vis_hourly_01min_mean = ds_start.vis_1min.resample(time01='1h', origin='start').mean(dim='time01').assign_coords(time01=vis_hourly_15min.time01)
 vis_hourly_10min_mean = ds_start.vis_10min.resample(time10='1h', origin='start').mean(dim='time10').assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}))
@@ -173,7 +162,6 @@ ds_hourly = xr.merge([
     
 ])
 
-os.makedirs(os.path.dirname(CONFIG['paths']['obs_out']), exist_ok=True)
 ds_hourly.to_netcdf(CONFIG['paths']['obs_out'])
 
 
@@ -218,6 +206,13 @@ bins = np.logspace(np.log10(100), np.log10(20000), 50)
 
 plt.figure(figsize=(6,4), dpi=300)
 
+kw_args = {
+    'density': False,
+    'bins': bins,
+}
+
+
+
 counts, edges = np.histogram(ds_hourly.visas_10min, bins=bins)
 plt.stairs(counts/6, edges, fill=True, alpha=0.2, color='k', label='Orig (10min)')
 
@@ -241,9 +236,7 @@ plt.ylabel('Frequency')
 plt.legend(loc='upper left', fontsize=8, ncol=2)
 
 
-def plot_quantiles(data, ax, plot_kwargs=None, time_var='time'):
-    if plot_kwargs is None:
-        plot_kwargs = {}
+def plot_quantiles(data, ax, plot_kwargs={}, time_var='time'):
     data = data.dropna(time_var).data
     ax.scatter(np.sort(data), np.linspace(0, 1, len(data), endpoint=False), **plot_kwargs)
 
@@ -321,4 +314,4 @@ if show_percentage:
 else:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
 
-# %%
+plt.gca().patches[0]
