@@ -14,7 +14,8 @@ PYTHON_PACKAGES = {
     "matplotlib": "matplotlib",
     "seaborn": "seaborn",
     "scikit-learn": "scikit-learn",
-    "metar-taf-parser-mivek": "metar-taf-parser-mivek"
+    "metar-taf-parser-mivek": "metar-taf-parser-mivek",
+    "requests": "requests",
 }
 
 
