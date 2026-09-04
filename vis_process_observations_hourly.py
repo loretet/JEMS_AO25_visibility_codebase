@@ -306,12 +306,18 @@ plt.ylabel('Frequency')
 # Annotate the percentage on top of the bars only for bars
 show_percentage = True
 if show_percentage:
-    for p in plt.gca().patches:
-        if p.get_height() > 0: # check bar is larger than 0
-            height = p.get_height()
-            total = vis_cat_counts['visas_01min'].sum()
+    ax = plt.gca()
+    hue_order = list(vis_cat_counts.keys())
+    target_dataset = 'visas_01min'
+    if target_dataset in hue_order:
+        container = ax.containers[hue_order.index(target_dataset)]
+        total = vis_cat_counts[target_dataset].sum()
+        for bar in container:
+            if bar.get_height() <= 0:
+                continue
+            height = bar.get_height()
             percentage = height / total * 100
-            plt.gca().annotate(f'{percentage:.0f}%', (p.get_x() + p.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=12)
+            ax.annotate(f'{percentage:.0f}%', (bar.get_x() + bar.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=12)
 
 
 if show_percentage:
