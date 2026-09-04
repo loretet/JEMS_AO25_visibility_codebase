@@ -57,8 +57,13 @@ if CONFIG['download']:
                 for chunk in r.iter_content(chunk_size=8192):
                     if chunk:
                         f.write(chunk)
+        extract_dir = os.path.abspath(CONFIG['paths']['obs_in_dir'])
         with zipfile.ZipFile(file_path) as z:
-            z.extractall(os.path.join(CONFIG['paths']['obs_in_dir']))
+            for member in z.infolist():
+                member_path = os.path.abspath(os.path.join(extract_dir, member.filename))
+                if member_path != extract_dir and not member_path.startswith(extract_dir + os.sep):
+                    raise ValueError(f"Unsafe zip member path: {member.filename}")
+            z.extractall(extract_dir)
 
 
 
@@ -132,11 +137,11 @@ def harmonic_mean(data, axis):
 
 
 # Hourly harmonic and arithmetic means of the 1- and 10-minute series.
-vis_hourly_01mharmonic = ds_start.vis_1min.resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
-vis_hourly_10mharmonic = ds_start.vis_10min.resample(time10='1h', origin='start').reduce(harmonic_mean).assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}) + pd.Timedelta(minutes=30))
+vis_hourly_01mharmonic = ds_start.vis_1min.resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.time01)
+vis_hourly_10mharmonic = ds_start.vis_10min.resample(time10='1h', origin='start').reduce(harmonic_mean).assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}))
 
-vis_hourly_01min_mean = ds_start.vis_1min.resample(time01='1h', origin='start').mean(dim='time01').assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
-vis_hourly_10min_mean = ds_start.vis_10min.resample(time10='1h', origin='start').mean(dim='time10').assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}) + pd.Timedelta(minutes=30))
+vis_hourly_01min_mean = ds_start.vis_1min.resample(time01='1h', origin='start').mean(dim='time01').assign_coords(time01=vis_hourly_15min.time01)
+vis_hourly_10min_mean = ds_start.vis_10min.resample(time10='1h', origin='start').mean(dim='time10').assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}))
 
 # Shift hourly timestamps to the center of each interval.
 vis_hourly_15min_centered = vis_hourly_15min.assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
@@ -147,6 +152,10 @@ vis_hourly_minimum_centered = vis_hourly_minimum.assign_coords(time01=vis_hourly
 vis_hourly_median_centered = vis_hourly_median.assign_coords(time01=vis_hourly_median.time01 + pd.Timedelta(minutes=30))
 
 vis_hourly_10mminimum_centered = vis_hourly_10mminimum.assign_coords(time10=vis_hourly_10mminimum.time10 + pd.Timedelta(minutes=30))
+vis_hourly_01mharmonic_centered = vis_hourly_01mharmonic.assign_coords(time01=vis_hourly_15min_centered.time01)
+vis_hourly_10mharmonic_centered = vis_hourly_10mharmonic.assign_coords(time10=vis_hourly_15min_centered.time01.rename({'time01': 'time10'}))
+vis_hourly_01min_mean_centered = vis_hourly_01min_mean.assign_coords(time01=vis_hourly_15min_centered.time01)
+vis_hourly_10min_mean_centered = vis_hourly_10min_mean.assign_coords(time10=vis_hourly_15min_centered.time01.rename({'time01': 'time10'}))
 
 
 #%% 5. WRITE PROCESSED DATA
@@ -155,10 +164,10 @@ ds_hourly = xr.merge([
     ds.vis_1min.rename('visas_01min'),
     ds.vis_10min.rename('visas_10min'),
     vis_hourly_10mminimum_centered.rename('visas10m_minimum').rename({'time10': 'time'}),
-    vis_hourly_01mharmonic.rename('visas01m_harmonic').rename({'time01': 'time'}),
-    vis_hourly_10mharmonic.rename('visas10m_harmonic').rename({'time10': 'time'}),
-    vis_hourly_01min_mean.rename('visas01m_mean').rename({'time01': 'time'}),
-    vis_hourly_10min_mean.rename('visas10m_mean').rename({'time10': 'time'}),
+    vis_hourly_01mharmonic_centered.rename('visas01m_harmonic').rename({'time01': 'time'}),
+    vis_hourly_10mharmonic_centered.rename('visas10m_harmonic').rename({'time10': 'time'}),
+    vis_hourly_01min_mean_centered.rename('visas01m_mean').rename({'time01': 'time'}),
+    vis_hourly_10min_mean_centered.rename('visas10m_mean').rename({'time10': 'time'}),
     
 ])
 
@@ -175,7 +184,7 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     plt.figure(figsize=(15,5))
     time_slice = slice(f'{date} 00:00:00', f'{date} 23:59:59')
     
-    vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.sel(time01=time_slice).time01)  
+    vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min_centered.sel(time01=time_slice).time01)  
     
     ds.vis_1min.sel(time01=time_slice).plot(label='Original (1 min)',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
     ds.vis_10min.sel(time10=time_slice).plot(label='Original (10 min)',c ='k', alpha=0.5, drawstyle='steps-mid')
@@ -307,5 +316,4 @@ if show_percentage:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.png', dpi=300, bbox_inches='tight')
 else:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
-
 
