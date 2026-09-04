@@ -186,7 +186,8 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     plt.figure(figsize=(15,5))
     time_slice = slice(f'{date} 00:00:00', f'{date} 23:59:59')
     
-    vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min_centered.sel(time01=time_slice).time01)  
+    vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.sel(time01=time_slice).time01)  
+
     
     ds.vis_1min.sel(time01=time_slice).plot(label='Original (1 min)',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
     ds.vis_10min.sel(time10=time_slice).plot(label='Original (10 min)',c ='k', alpha=0.5, drawstyle='steps-mid')
@@ -324,3 +325,5 @@ if show_percentage:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.png', dpi=300, bbox_inches='tight')
 else:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
+
+# %%
