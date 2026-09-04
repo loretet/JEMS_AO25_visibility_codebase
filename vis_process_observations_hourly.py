@@ -57,6 +57,8 @@ if CONFIG['download']:
                 for chunk in r.iter_content(chunk_size=8192):
                     if chunk:
                         f.write(chunk)
+    extracted_obs_file = os.path.join(CONFIG['paths']['obs_in_dir'], CONFIG['paths']['obs_in_file'])
+    if not os.path.exists(extracted_obs_file):
         extract_dir = os.path.abspath(CONFIG['paths']['obs_in_dir'])
         with zipfile.ZipFile(file_path) as z:
             for member in z.infolist():
@@ -189,7 +191,7 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     ds.vis_1min.sel(time01=time_slice).plot(label='Original (1 min)',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
     ds.vis_10min.sel(time10=time_slice).plot(label='Original (10 min)',c ='k', alpha=0.5, drawstyle='steps-mid')
     vis_hourly_harmonic.sel(time01=time_slice).plot(label='Hourly (1min Harmonic Mean)', drawstyle='steps-post')
-    vis_hourly_10mminimum.sel(time10=time_slice).plot(label='Hourly (10min Minimum)', drawstyle='steps-post')
+    vis_hourly_10mminimum_centered.sel(time10=time_slice).plot(label='Hourly (10min Minimum)', drawstyle='steps-post')
 
     plt.axhline(800, color='darkred', linestyle='--', label='800 m threshold')
 
@@ -316,4 +318,3 @@ if show_percentage:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.png', dpi=300, bbox_inches='tight')
 else:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
-
