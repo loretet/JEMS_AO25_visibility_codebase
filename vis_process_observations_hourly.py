@@ -218,7 +218,7 @@ bins = np.logspace(np.log10(100), np.log10(20000), 50)
 plt.figure(figsize=(6,4), dpi=300)
 
 counts, edges = np.histogram(ds_hourly.visas_10min, bins=bins)
-plt.stairs(counts/60*10, edges, fill=True, alpha=0.2, color='k', label='Orig (10min)')
+plt.stairs(counts/6, edges, fill=True, alpha=0.2, color='k', label='Orig (10min)')
 
 counts, edges = np.histogram(ds_hourly.visas_01min, bins=bins)
 plt.stairs(counts/60*1, edges, fill=True, alpha=0.2, color='darkred', label='Orig (01min)')
