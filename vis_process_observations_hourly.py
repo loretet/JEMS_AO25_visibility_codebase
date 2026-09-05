@@ -111,7 +111,7 @@ else:
     ds_start = ds.sel(time=slice(start_plus_half_hour, None))
 
 def harmonic_mean(data, axis):
-    return len(data) / np.sum(1.0 / data, axis=axis)
+    return data.shape[axis] / np.sum(1.0 / data, axis=axis)
 
 if preprocess_to_clean_1_min:
     # Hourly quantiles and summary statistics of the 1-minute series.
@@ -154,15 +154,15 @@ else:
     vis_hourly_minimum = ds_start.vis_1min.resample(time='1h', origin='start').min(dim='time')
     vis_hourly_median = ds_start.vis_1min.resample(time='1h', origin='start').median(dim='time')
 
+    # Hourly minimum of the 10-minute output.
     vis_hourly_10mminimum = ds_start.vis_10min.resample(time='1h', origin='start').min(dim='time')
     
     # Hourly harmonic and arithmetic means of the 1- and 10-minute series.
-    vis_hourly_01mharmonic = ds_start.vis_1min.resample(time='1h', origin='start').reduce(harmonic_mean).assign_coords(time=vis_hourly_15min.time + pd.Timedelta(minutes=30))
-    vis_hourly_10mharmonic = ds_start.vis_10min.resample(time='1h', origin='start').reduce(harmonic_mean).assign_coords(time=vis_hourly_15min.time + pd.Timedelta(minutes=30))
+    vis_hourly_01mharmonic = ds_start.vis_1min.resample(time='1h', origin='start').reduce(harmonic_mean)
+    vis_hourly_10mharmonic = ds_start.vis_10min.resample(time='1h', origin='start').reduce(harmonic_mean)
 
-    vis_hourly_01min_mean = ds_start.vis_1min.resample(time='1h', origin='start').mean(dim='time').assign_coords(time=vis_hourly_15min.time + pd.Timedelta(minutes=30))
-    vis_hourly_10min_mean = ds_start.vis_10min.resample(time='1h', origin='start').mean(dim='time').assign_coords(time=vis_hourly_15min.time+ pd.Timedelta(minutes=30))
-
+    vis_hourly_01min_mean = ds_start.vis_1min.resample(time='1h', origin='start').mean(dim='time')
+    vis_hourly_10min_mean = ds_start.vis_10min.resample(time='1h', origin='start').mean(dim='time')
 
     
 if preprocess_to_clean_1_min:
@@ -189,10 +189,10 @@ else:
     vis_hourly_median_centered = vis_hourly_median.assign_coords(time=vis_hourly_median.time + pd.Timedelta(minutes=30))
 
     vis_hourly_10mminimum_centered = vis_hourly_10mminimum.assign_coords(time=vis_hourly_10mminimum.time + pd.Timedelta(minutes=30))
-    vis_hourly_01mharmonic_centered = vis_hourly_01mharmonic.assign_coords(time=vis_hourly_15min_centered.time)
-    vis_hourly_10mharmonic_centered = vis_hourly_10mharmonic.assign_coords(time=vis_hourly_15min_centered.time)
-    vis_hourly_01min_mean_centered = vis_hourly_01min_mean.assign_coords(time=vis_hourly_15min_centered.time)
-    vis_hourly_10min_mean_centered = vis_hourly_10min_mean.assign_coords(time=vis_hourly_15min_centered.time)
+    vis_hourly_01mharmonic_centered = vis_hourly_01mharmonic.assign_coords(time=vis_hourly_01mharmonic.time + pd.Timedelta(minutes=30))
+    vis_hourly_10mharmonic_centered = vis_hourly_10mharmonic.assign_coords(time=vis_hourly_10mharmonic.time + pd.Timedelta(minutes=30))
+    vis_hourly_01min_mean_centered = vis_hourly_01min_mean.assign_coords(time=vis_hourly_01min_mean.time + pd.Timedelta(minutes=30))
+    vis_hourly_10min_mean_centered = vis_hourly_10min_mean.assign_coords(time=vis_hourly_10min_mean.time + pd.Timedelta(minutes=30))
 
 #%% 5. WRITE PROCESSED DATA
 # Save the original-resolution series and hourly summary metrics to NetCDF.
@@ -232,19 +232,17 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     plt.figure(figsize=(15,5))
     time_slice = slice(f'{date} 00:00:00', f'{date} 23:59:59')
     
-    # vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.sel(time01=time_slice).time01)  
     vis_hourly_harmonic = ds_hourly.visas01m_harmonic.sel(time=time_slice) 
 
     if preprocess_to_clean_1_min:
         ds.vis_1min.sel(time01=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
         ds.vis_10min.sel(time10=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
     else:
-        ds.vis_1min.sel(time=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
-        ds.vis_10min.sel(time=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
+        ds_hourly.visas_01min.sel(time_orig=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
+        ds_hourly.visas_10min.sel(time_orig=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
 
-    # vis_hourly_harmonic.sel(time01=time_slice).plot(label='Hourly harmonic mean of 1-min output', drawstyle='steps-post')
     ds_hourly.visas01m_harmonic.sel(time=time_slice).plot(label='Hourly harmonic mean of 1-min output', drawstyle='steps-mid')
-    # vis_hourly_10mminimum_centered.sel(time10=time_slice).plot(label='Hourly minimum of 10-min output', drawstyle='steps-post')
+
     ds_hourly.visas10m_minimum.sel(time=time_slice).plot(label='Hourly minimum of 10-min output', drawstyle='steps-mid')
 
     plt.axhline(800, color='darkred', linestyle='--', label='800 m threshold')
@@ -263,6 +261,62 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     plt.show()
     plt.close()
 
+
+
+#%% 6.1.2 DIAGNOSTIC FIGURES – Understand PWD processing
+if not preprocess_to_clean_1_min:
+    data_replicates = {}
+    data_replicates['rolling_mean'] = ds_hourly.visas_01min.rolling(time_orig=20).mean()
+    data_replicates['rolling_median'] = ds_hourly.visas_01min.rolling(time_orig=20).median()
+    # data_replicates['rolling_harmonic_center'] = ds_hourly.visas_01min.rolling(time_orig=20, center=True).reduce(harmonic_mean)
+    data_replicates['rolling_harmonic'] = ds_hourly.visas_01min.rolling(time_orig=20).reduce(harmonic_mean)
+
+    # Plot timeseries orig 10_min data against attempts of replication from 1_min data
+    for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
+        print(date)
+        plt.figure(figsize=(15,5))
+        time_slice = slice(f'{date} 00:00:00', f'{date} 23:59:59')
+        
+ 
+        # ds_hourly.visas_01min.sel(time_orig=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
+        ds_hourly.visas_10min.sel(time_orig=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
+
+        for key, data in data_replicates.items():
+            data.sel(time_orig=time_slice).plot(label=f'10min-{key} of 1-min output', alpha=0.5, drawstyle='steps-mid')
+
+
+        plt.axhline(800, color='darkred', linestyle='--')
+
+        plt.yscale('log')
+
+        plt.grid(which='minor', axis='y', linestyle=':', linewidth=0.5)
+        
+        plt.yticks([1000, 10000,], ['1000', '10000'])
+
+        plt.ylabel('Visibility (m)')
+        plt.xlabel('Time')
+        plt.legend(ncol=2, loc='upper left', bbox_to_anchor=(-0.02, 1.25))
+        if CONFIG['save_figures']:
+            plt.savefig(f'{plot_dir}/obs_processing_PWD_{date.strftime("%Y-%m-%d")}.png', bbox_inches='tight')
+        plt.show()
+        plt.close()
+
+
+    # Plot scatter plot orig 10_min data against attempts of replication from 1_min data
+    ncols = len(data_replicates)
+    fig, axs = plt.subplots(ncols=ncols, figsize=(8*ncols,6), dpi=300)
+    for ax, (key, data) in zip(axs, data_replicates.items()):
+        ax.scatter(ds_hourly.visas_10min, data, marker='.', alpha=0.5, label=key, s=1)
+        ax.set_xscale('log')
+        ax.set_yscale('log')
+        ax.set_xlabel('PWD22 10-min output')
+        ax.set_ylabel('Aggregated PWD22 1-min output')
+        ax.set_title(f'Scatter plot of 10-min vs {key}')
+        ax.grid(True, which='both', linestyle=':', linewidth=0.5)
+        # ax.legend(loc='upper left', bbox_to_anchor=(1, 1))
+
+    plt.show()
+    plt.close()
 
 #%% 6.2 DIAGNOSTIC FIGURES – Visibility Distributions
 
