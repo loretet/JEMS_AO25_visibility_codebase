@@ -169,18 +169,23 @@ ds_hourly.to_netcdf(CONFIG['paths']['obs_out'])
 # Compare hourly aggregation methods and their visibility distributions.
 plot_dir = f'{IMG_DIR}/obs_processing/examples'
 os.makedirs(plot_dir, exist_ok=True)
+
+
 for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     print(date)
     plt.figure(figsize=(15,5))
     time_slice = slice(f'{date} 00:00:00', f'{date} 23:59:59')
     
-    vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.sel(time01=time_slice).time01)  
+    # vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.sel(time01=time_slice).time01)  
+    vis_hourly_harmonic = ds_hourly.visas01m_harmonic.sel(time=time_slice) 
 
     
-    ds.vis_1min.sel(time01=time_slice).plot(label='Original (1 min)',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
-    ds.vis_10min.sel(time10=time_slice).plot(label='Original (10 min)',c ='k', alpha=0.5, drawstyle='steps-mid')
-    vis_hourly_harmonic.sel(time01=time_slice).plot(label='Hourly (1min Harmonic Mean)', drawstyle='steps-post')
-    vis_hourly_10mminimum_centered.sel(time10=time_slice).plot(label='Hourly (10min Minimum)', drawstyle='steps-post')
+    ds.vis_1min.sel(time01=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
+    ds.vis_10min.sel(time10=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
+    # vis_hourly_harmonic.sel(time01=time_slice).plot(label='Hourly harmonic mean of 1-min output', drawstyle='steps-post')
+    ds_hourly.visas01m_harmonic.sel(time=time_slice).plot(label='Hourly harmonic mean of 1-min output', drawstyle='steps-mid')
+    # vis_hourly_10mminimum_centered.sel(time10=time_slice).plot(label='Hourly minimum of 10-min output', drawstyle='steps-post')
+    ds_hourly.visas10m_minimum.sel(time=time_slice).plot(label='Hourly minimum of 10-min output', drawstyle='steps-mid')
 
     plt.axhline(800, color='darkred', linestyle='--', label='800 m threshold')
 
@@ -192,7 +197,7 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
 
     plt.ylabel('Visibility (m)')
     plt.xlabel('Time')
-    plt.legend()
+    plt.legend(ncol=3, loc='upper left', bbox_to_anchor=(-0.02, 1.25))
     plt.savefig(f'{plot_dir}/obs_processing_reducedSet_{date.strftime("%Y-%m-%d")}.png', bbox_inches='tight')
     plt.close()
 
@@ -204,7 +209,7 @@ from utils import set_nice_log_ticks
 
 bins = np.logspace(np.log10(100), np.log10(20000), 50)
 
-plt.figure(figsize=(6,4), dpi=300)
+plt.figure(figsize=(8,6), dpi=300)
 
 kw_args = {
     'density': False,
@@ -214,26 +219,26 @@ kw_args = {
 
 
 counts, edges = np.histogram(ds_hourly.visas_10min, bins=bins)
-plt.stairs(counts/6, edges, fill=True, alpha=0.2, color='k', label='Orig (10min)')
+plt.stairs(counts/6, edges, fill=True, alpha=0.2, color='k', label='PWD22 10-min output')
 
 counts, edges = np.histogram(ds_hourly.visas_01min, bins=bins)
-plt.stairs(counts/60*1, edges, fill=True, alpha=0.2, color='darkred', label='Orig (01min)')
+plt.stairs(counts/60*1, edges, fill=True, alpha=0.2, color='darkred', label='PWD22 1-min output')
 
 counts, edges = np.histogram(ds_hourly.visas10m_minimum, bins=bins)
-plt.stairs(counts, edges, fill=False, alpha=0.5, label='Hourly (10min minimum)')
+plt.stairs(counts, edges, fill=False, alpha=0.5, label='Hourly minimum of 10-min output')
 
 counts, edges = np.histogram(ds_hourly.visas01m_harmonic, bins=bins)
-plt.stairs(counts, edges, fill=False, alpha=0.5, label='Hourly (01min harmonic mean)')
+plt.stairs(counts, edges, fill=False, alpha=0.5, label='Hourly harmonic mean of 1-min output')
 
 counts, edges = np.histogram(ds_hourly.visas10m_harmonic, bins=bins)
-plt.stairs(counts, edges, fill=False, alpha=0.5, label='Hourly (10min harmonic mean)')
+plt.stairs(counts, edges, fill=False, alpha=0.5, label='Hourly harmonic mean of 10-min output')
 
 
 plt.xscale('log')
 set_nice_log_ticks(plt.gca(), which='x')
 plt.xlabel('Visibility (m)')
 plt.ylabel('Frequency')
-plt.legend(loc='upper left', fontsize=8, ncol=2)
+plt.legend(loc='upper left', ncol=1)
 
 
 def plot_quantiles(data, ax, plot_kwargs={}, time_var='time'):
@@ -248,25 +253,27 @@ for variable in ds_hourly.data_vars:
     set_nice_log_ticks(plt.gca(), which='x')
     plt.xlabel('Visibility (m)')
     plt.ylabel('Cumulative Probability')
-    plt.legend(loc='upper left', fontsize=8, ncol=2)
+    plt.legend(loc='upper left', ncol=1)
 
 
-cp = sns.color_palette("colorblind")
 
 #%% 6.3 DIAGNOSTIC FIGURES – Visibility Categories
 # Compare hourly-equivalent counts across visibility categories.
 plot_dir = f'{IMG_DIR}/obs_processing'
 os.makedirs(plot_dir, exist_ok=True)
 
+cp = sns.color_palette("colorblind")
+# Insert light grey and gray before the colorblind palette
+cp = ['lightgrey', 'grey'] + cp
 
 variable_names_for_legend = {
-    'visas_01min': 'Orig (01min)',
-    'visas_10min': 'Orig (10min)',
-    'visas10m_minimum': 'Hourly (10min minimum)',
-    'visas01m_harmonic': 'Hourly (01min harmonic mean)',
-    'visas10m_harmonic': 'Hourly (10min harmonic mean)',
-    'visas01m_mean': 'Hourly (01min mean)',
-    'visas10m_mean': 'Hourly (10min mean)'
+    'visas_01min': 'PWD22 1-min output',
+    'visas_10min': 'PWD22 10-min output',
+    'visas10m_minimum': 'Hourly minimum of 10-min output',
+    'visas01m_harmonic': 'Hourly harmonic mean of 1-min output',
+    'visas10m_harmonic': 'Hourly harmonic mean of 10-min output',
+    'visas01m_mean': 'Hourly mean of 1-min output',
+    'visas10m_mean': 'Hourly mean of 10-min output'
 }
 
 bins = np.array([0,800,3000,100000])
@@ -315,3 +322,5 @@ else:
     plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
 
 plt.gca().patches[0]
+
+# %%
