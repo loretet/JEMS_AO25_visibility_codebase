@@ -33,6 +33,7 @@ CONFIG = {
     'save_figures': True,
     'download': False,
     'download_link': "https://bolin.su.se/data/s3/upload-next/next-s3-uploads/138b9309-929c-464c-916f-178d032534e3/Oden-AO2025-present-weather.zip",
+    'preprocess_to_clean_1_min': False,       # Should be set to False (use raw PWD output as starting point for hourly processing)
     'paths': {
         'obs_in_dir': f'{RUN_DIR}/obs_data/download/',
         'obs_in_file': f'PWD22_PresentWeatherSensor_AO2025_30s_v01.nc',
@@ -89,79 +90,133 @@ ds = ds.rename({
     'visibility_in_air_10min': 'vis_10min'
 })
 
-vis_df_01m_series = resample_and_average(ds.to_dataframe(), 'vis_1min', '1min', 30)
-vis_df_10m_series = resample_and_average(ds.to_dataframe(), 'vis_10min', '10min', 30)
+preprocess_to_clean_1_min = CONFIG['preprocess_to_clean_1_min']
 
-# Combine the cleaned 1- and 10-minute series in one dataset.
-vis_df_01m = vis_df_01m_series.to_xarray().rename({'time': 'time01'})
-vis_df_10m = vis_df_10m_series.to_xarray().rename({'time': 'time10'})
-ds = xr.merge([vis_df_01m, vis_df_10m])
+if preprocess_to_clean_1_min:
+    vis_df_01m_series = resample_and_average(ds.to_dataframe(), 'vis_1min', '1min', 30)
+    vis_df_10m_series = resample_and_average(ds.to_dataframe(), 'vis_10min', '10min', 30)
+
+    # Combine the cleaned 1- and 10-minute series in one dataset.
+    vis_df_01m = vis_df_01m_series.to_xarray().rename({'time': 'time01'})
+    vis_df_10m = vis_df_10m_series.to_xarray().rename({'time': 'time10'})
+    ds = xr.merge([vis_df_01m, vis_df_10m])
 
 
 #%% 4. COMPUTE HOURLY VISIBILITY METRICS
 # Shift the resampling origin by 30 minutes so hourly values are centered on the hour.
 start_plus_half_hour = pd.to_datetime(CONFIG['start_date']) + pd.Timedelta(minutes=30)
-ds_start = ds.sel(time01=slice(start_plus_half_hour, None), time10=slice(start_plus_half_hour, None))
-
-# Hourly quantiles and summary statistics of the 1-minute series.
-vis_hourly_15min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(15/60, method='closest_observation', dim='time01')
-vis_hourly_10min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(10/60, method='closest_observation', dim='time01')
-vis_hourly_5min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(5/60, method='closest_observation', dim='time01')
-vis_hourly_1min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(1/60, method='closest_observation', dim='time01')
-
-vis_hourly_minimum = ds_start.vis_1min.resample(time01='1h', origin='start').min(dim='time01')
-vis_hourly_median = ds_start.vis_1min.resample(time01='1h', origin='start').median(dim='time01')
-
-# Drop quantile coordinates before merging arrays into a common dataset.
-vis_hourly_15min = vis_hourly_15min.drop_vars('quantile')
-vis_hourly_10min = vis_hourly_10min.drop_vars('quantile')
-vis_hourly_5min = vis_hourly_5min.drop_vars('quantile')
-vis_hourly_1min = vis_hourly_1min.drop_vars('quantile')
-
-
-# Hourly minimum of the 10-minute visibility series.
-vis_hourly_10mminimum = ds_start.vis_10min.resample(time10='1h', origin='start').min(dim='time10')
+if preprocess_to_clean_1_min:
+    ds_start = ds.sel(time01=slice(start_plus_half_hour, None), time10=slice(start_plus_half_hour, None))
+else:
+    ds_start = ds.sel(time=slice(start_plus_half_hour, None))
 
 def harmonic_mean(data, axis):
     return len(data) / np.sum(1.0 / data, axis=axis)
 
+if preprocess_to_clean_1_min:
+    # Hourly quantiles and summary statistics of the 1-minute series.
+    vis_hourly_15min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(15/60, method='closest_observation', dim='time01')
+    vis_hourly_10min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(10/60, method='closest_observation', dim='time01')
+    vis_hourly_5min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(5/60, method='closest_observation', dim='time01')
+    vis_hourly_1min = ds_start.vis_1min.resample(time01='1h', origin='start').quantile(1/60, method='closest_observation', dim='time01')
 
-# Hourly harmonic and arithmetic means of the 1- and 10-minute series.
-vis_hourly_01mharmonic = ds_start.vis_1min.resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
-vis_hourly_01mharmonic
-vis_hourly_10mharmonic = ds_start.vis_10min.resample(time10='1h', origin='start').reduce(harmonic_mean).assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}) + pd.Timedelta(minutes=30))
-vis_hourly_10mharmonic
+    # Drop quantile coordinates before merging arrays into a common dataset.
+    vis_hourly_15min = vis_hourly_15min.drop_vars('quantile')
+    vis_hourly_10min = vis_hourly_10min.drop_vars('quantile')
+    vis_hourly_5min = vis_hourly_5min.drop_vars('quantile')
+    vis_hourly_1min = vis_hourly_1min.drop_vars('quantile')
 
-vis_hourly_01min_mean = ds_start.vis_1min.resample(time01='1h', origin='start').mean(dim='time01').assign_coords(time01=vis_hourly_15min.time01)
-vis_hourly_10min_mean = ds_start.vis_10min.resample(time10='1h', origin='start').mean(dim='time10').assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}))
+    vis_hourly_minimum = ds_start.vis_1min.resample(time01='1h', origin='start').min(dim='time01')
+    vis_hourly_median = ds_start.vis_1min.resample(time01='1h', origin='start').median(dim='time01')
 
-# Shift hourly timestamps to the center of each interval.
-vis_hourly_15min_centered = vis_hourly_15min.assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
-vis_hourly_10min_centered = vis_hourly_10min.assign_coords(time01=vis_hourly_10min.time01 + pd.Timedelta(minutes=30))
-vis_hourly_5min_centered = vis_hourly_5min.assign_coords(time01=vis_hourly_5min.time01 + pd.Timedelta(minutes=30))
-vis_hourly_1min_centered = vis_hourly_1min.assign_coords(time01=vis_hourly_1min.time01 + pd.Timedelta(minutes=30))
-vis_hourly_minimum_centered = vis_hourly_minimum.assign_coords(time01=vis_hourly_minimum.time01 + pd.Timedelta(minutes=30))
-vis_hourly_median_centered = vis_hourly_median.assign_coords(time01=vis_hourly_median.time01 + pd.Timedelta(minutes=30))
+    # Hourly minimum of the 10-minute visibility series.
+    vis_hourly_10mminimum = ds_start.vis_10min.resample(time10='1h', origin='start').min(dim='time10')
 
-vis_hourly_10mminimum_centered = vis_hourly_10mminimum.assign_coords(time10=vis_hourly_10mminimum.time10 + pd.Timedelta(minutes=30))
-vis_hourly_01mharmonic_centered = vis_hourly_01mharmonic.assign_coords(time01=vis_hourly_15min_centered.time01)
-vis_hourly_10mharmonic_centered = vis_hourly_10mharmonic.assign_coords(time10=vis_hourly_15min_centered.time01.rename({'time01': 'time10'}))
-vis_hourly_01min_mean_centered = vis_hourly_01min_mean.assign_coords(time01=vis_hourly_15min_centered.time01)
-vis_hourly_10min_mean_centered = vis_hourly_10min_mean.assign_coords(time10=vis_hourly_15min_centered.time01.rename({'time01': 'time10'}))
+    # Hourly harmonic and arithmetic means of the 1- and 10-minute series.
+    vis_hourly_01mharmonic = ds_start.vis_1min.resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
+    vis_hourly_10mharmonic = ds_start.vis_10min.resample(time10='1h', origin='start').reduce(harmonic_mean).assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}) + pd.Timedelta(minutes=30))
 
+    vis_hourly_01min_mean = ds_start.vis_1min.resample(time01='1h', origin='start').mean(dim='time01').assign_coords(time01=vis_hourly_15min.time01)
+    vis_hourly_10min_mean = ds_start.vis_10min.resample(time10='1h', origin='start').mean(dim='time10').assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}))
+else:
+    # Hourly quantiles and summary statistics of the 1-minute series.
+    vis_hourly_15min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(15/60, method='closest_observation', dim='time')
+    vis_hourly_10min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(10/60, method='closest_observation', dim='time')
+    vis_hourly_5min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(5/60, method='closest_observation', dim='time')
+    vis_hourly_1min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(1/60, method='closest_observation', dim='time')
+
+    # Drop quantile coordinates before merging arrays into a common dataset.
+    vis_hourly_15min = vis_hourly_15min.drop_vars('quantile')
+    vis_hourly_10min = vis_hourly_10min.drop_vars('quantile')
+    vis_hourly_5min = vis_hourly_5min.drop_vars('quantile')
+    vis_hourly_1min = vis_hourly_1min.drop_vars('quantile')
+
+    vis_hourly_minimum = ds_start.vis_1min.resample(time='1h', origin='start').min(dim='time')
+    vis_hourly_median = ds_start.vis_1min.resample(time='1h', origin='start').median(dim='time')
+
+    vis_hourly_10mminimum = ds_start.vis_10min.resample(time='1h', origin='start').min(dim='time')
+    
+    # Hourly harmonic and arithmetic means of the 1- and 10-minute series.
+    vis_hourly_01mharmonic = ds_start.vis_1min.resample(time='1h', origin='start').reduce(harmonic_mean).assign_coords(time=vis_hourly_15min.time + pd.Timedelta(minutes=30))
+    vis_hourly_10mharmonic = ds_start.vis_10min.resample(time='1h', origin='start').reduce(harmonic_mean).assign_coords(time=vis_hourly_15min.time + pd.Timedelta(minutes=30))
+
+    vis_hourly_01min_mean = ds_start.vis_1min.resample(time='1h', origin='start').mean(dim='time').assign_coords(time=vis_hourly_15min.time + pd.Timedelta(minutes=30))
+    vis_hourly_10min_mean = ds_start.vis_10min.resample(time='1h', origin='start').mean(dim='time').assign_coords(time=vis_hourly_15min.time+ pd.Timedelta(minutes=30))
+
+
+    
+if preprocess_to_clean_1_min:
+    # Shift hourly timestamps to the center of each interval.
+    vis_hourly_15min_centered = vis_hourly_15min.assign_coords(time01=vis_hourly_15min.time01 + pd.Timedelta(minutes=30))
+    vis_hourly_10min_centered = vis_hourly_10min.assign_coords(time01=vis_hourly_10min.time01 + pd.Timedelta(minutes=30))
+    vis_hourly_5min_centered = vis_hourly_5min.assign_coords(time01=vis_hourly_5min.time01 + pd.Timedelta(minutes=30))
+    vis_hourly_1min_centered = vis_hourly_1min.assign_coords(time01=vis_hourly_1min.time01 + pd.Timedelta(minutes=30))
+    vis_hourly_minimum_centered = vis_hourly_minimum.assign_coords(time01=vis_hourly_minimum.time01 + pd.Timedelta(minutes=30))
+    vis_hourly_median_centered = vis_hourly_median.assign_coords(time01=vis_hourly_median.time01 + pd.Timedelta(minutes=30))
+
+    vis_hourly_10mminimum_centered = vis_hourly_10mminimum.assign_coords(time10=vis_hourly_10mminimum.time10 + pd.Timedelta(minutes=30))
+    vis_hourly_01mharmonic_centered = vis_hourly_01mharmonic.assign_coords(time01=vis_hourly_15min_centered.time01)
+    vis_hourly_10mharmonic_centered = vis_hourly_10mharmonic.assign_coords(time10=vis_hourly_15min_centered.time01.rename({'time01': 'time10'}))
+    vis_hourly_01min_mean_centered = vis_hourly_01min_mean.assign_coords(time01=vis_hourly_15min_centered.time01)
+    vis_hourly_10min_mean_centered = vis_hourly_10min_mean.assign_coords(time10=vis_hourly_15min_centered.time01.rename({'time01': 'time10'}))
+else:
+    # Shift hourly timestamps to the center of each interval.
+    vis_hourly_15min_centered = vis_hourly_15min.assign_coords(time=vis_hourly_15min.time + pd.Timedelta(minutes=30))
+    vis_hourly_10min_centered = vis_hourly_10min.assign_coords(time=vis_hourly_10min.time + pd.Timedelta(minutes=30))
+    vis_hourly_5min_centered = vis_hourly_5min.assign_coords(time=vis_hourly_5min.time + pd.Timedelta(minutes=30))
+    vis_hourly_1min_centered = vis_hourly_1min.assign_coords(time=vis_hourly_1min.time + pd.Timedelta(minutes=30))
+    vis_hourly_minimum_centered = vis_hourly_minimum.assign_coords(time=vis_hourly_minimum.time + pd.Timedelta(minutes=30))
+    vis_hourly_median_centered = vis_hourly_median.assign_coords(time=vis_hourly_median.time + pd.Timedelta(minutes=30))
+
+    vis_hourly_10mminimum_centered = vis_hourly_10mminimum.assign_coords(time=vis_hourly_10mminimum.time + pd.Timedelta(minutes=30))
+    vis_hourly_01mharmonic_centered = vis_hourly_01mharmonic.assign_coords(time=vis_hourly_15min_centered.time)
+    vis_hourly_10mharmonic_centered = vis_hourly_10mharmonic.assign_coords(time=vis_hourly_15min_centered.time)
+    vis_hourly_01min_mean_centered = vis_hourly_01min_mean.assign_coords(time=vis_hourly_15min_centered.time)
+    vis_hourly_10min_mean_centered = vis_hourly_10min_mean.assign_coords(time=vis_hourly_15min_centered.time)
 
 #%% 5. WRITE PROCESSED DATA
 # Save the original-resolution series and hourly summary metrics to NetCDF.
-ds_hourly = xr.merge([
-    ds.vis_1min.rename('visas_01min'),
-    ds.vis_10min.rename('visas_10min'),
-    vis_hourly_10mminimum_centered.rename('visas10m_minimum').rename({'time10': 'time'}),
-    vis_hourly_01mharmonic_centered.rename('visas01m_harmonic').rename({'time01': 'time'}),
-    vis_hourly_10mharmonic_centered.rename('visas10m_harmonic').rename({'time10': 'time'}),
-    vis_hourly_01min_mean_centered.rename('visas01m_mean').rename({'time01': 'time'}),
-    vis_hourly_10min_mean_centered.rename('visas10m_mean').rename({'time10': 'time'}),
-    
-])
+if preprocess_to_clean_1_min:
+    ds_hourly = xr.merge([
+        ds.vis_1min.rename('visas_01min'),
+        ds.vis_10min.rename('visas_10min'),
+        vis_hourly_10mminimum_centered.rename('visas10m_minimum').rename({'time10': 'time'}),
+        vis_hourly_01mharmonic_centered.rename('visas01m_harmonic').rename({'time01': 'time'}),
+        vis_hourly_10mharmonic_centered.rename('visas10m_harmonic').rename({'time10': 'time'}),
+        vis_hourly_01min_mean_centered.rename('visas01m_mean').rename({'time01': 'time'}),
+        vis_hourly_10min_mean_centered.rename('visas10m_mean').rename({'time10': 'time'}),
+        
+    ])
+else:
+    ds_hourly = xr.merge([
+        ds.vis_1min.rename('visas_01min').rename({'time':'time_orig'}),
+        ds.vis_10min.rename('visas_10min').rename({'time':'time_orig'}),
+        vis_hourly_10mminimum_centered.rename('visas10m_minimum'),
+        vis_hourly_01mharmonic_centered.rename('visas01m_harmonic'),
+        vis_hourly_10mharmonic_centered.rename('visas10m_harmonic'),
+        vis_hourly_01min_mean_centered.rename('visas01m_mean'),
+        vis_hourly_10min_mean_centered.rename('visas10m_mean'),
+    ], join='outer')
 
 ds_hourly.to_netcdf(CONFIG['paths']['obs_out'])
 
@@ -180,9 +235,13 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     # vis_hourly_harmonic = ds_start.vis_1min.sel(time01=time_slice).resample(time01='1h', origin='start').reduce(harmonic_mean).assign_coords(time01=vis_hourly_15min.sel(time01=time_slice).time01)  
     vis_hourly_harmonic = ds_hourly.visas01m_harmonic.sel(time=time_slice) 
 
-    
-    ds.vis_1min.sel(time01=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
-    ds.vis_10min.sel(time10=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
+    if preprocess_to_clean_1_min:
+        ds.vis_1min.sel(time01=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
+        ds.vis_10min.sel(time10=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
+    else:
+        ds.vis_1min.sel(time=time_slice).plot(label='PWD22 1-min output',c ='k', alpha=0.5, lw=0.5, drawstyle='steps-mid')
+        ds.vis_10min.sel(time=time_slice).plot(label='PWD22 10-min output',c ='k', alpha=0.5, drawstyle='steps-mid')
+
     # vis_hourly_harmonic.sel(time01=time_slice).plot(label='Hourly harmonic mean of 1-min output', drawstyle='steps-post')
     ds_hourly.visas01m_harmonic.sel(time=time_slice).plot(label='Hourly harmonic mean of 1-min output', drawstyle='steps-mid')
     # vis_hourly_10mminimum_centered.sel(time10=time_slice).plot(label='Hourly minimum of 10-min output', drawstyle='steps-post')
@@ -233,13 +292,18 @@ kw_args = {
     'bins': bins,
 }
 
-
+if CONFIG['preprocess_to_clean_1_min']:
+    time_orig_to_hourly_01min = 1/60
+    time_orig_to_hourly_10min = 1/6
+else:
+    time_orig_to_hourly_01min = ds_hourly.time.data.size / ds_hourly.time_orig.data.size
+    time_orig_to_hourly_10min = time_orig_to_hourly_01min
 
 counts, edges = np.histogram(ds_hourly.visas_10min, bins=bins)
-plt.stairs(counts/6, edges, fill=True, alpha=0.2, color='k', label='PWD22 10-min output')
+plt.stairs(counts*time_orig_to_hourly_10min, edges, fill=True, alpha=0.2, color='k', label='PWD22 10-min output')
 
 counts, edges = np.histogram(ds_hourly.visas_01min, bins=bins)
-plt.stairs(counts/60*1, edges, fill=True, alpha=0.2, color='darkred', label='PWD22 1-min output')
+plt.stairs(counts*time_orig_to_hourly_01min, edges, fill=True, alpha=0.2, color='darkred', label='PWD22 1-min output')
 
 counts, edges = np.histogram(ds_hourly.visas10m_minimum, bins=bins)
 plt.stairs(counts, edges, fill=False, alpha=0.5, label='Hourly minimum of 10-min output')
@@ -308,9 +372,16 @@ vis_cat_counts = {}
 for variable in ds_hourly.data_vars:
     vis_cat_counts[variable] = vis_categories[variable].value_counts().sort_index()
 
+if CONFIG['preprocess_to_clean_1_min']:
+    time_orig_to_hourly_01min = 1/60
+    time_orig_to_hourly_10min = 1/6
+else:
+    time_orig_to_hourly_01min = ds_hourly.time.data.size / ds_hourly.time_orig.data.size
+    time_orig_to_hourly_10min = time_orig_to_hourly_01min
+
 # Normalize sub-hourly counts to hourly-equivalent frequencies.
-vis_cat_counts['visas_10min'] = vis_cat_counts['visas_10min'] / 6
-vis_cat_counts['visas_01min'] = vis_cat_counts['visas_01min'] / 60
+vis_cat_counts['visas_10min'] = vis_cat_counts['visas_10min'] * time_orig_to_hourly_10min
+vis_cat_counts['visas_01min'] = vis_cat_counts['visas_01min'] * time_orig_to_hourly_01min
 
 df = pd.DataFrame({
     'Visibility Category': np.concatenate([vis_cat_counts[variable].index for variable in vis_cat_counts]),
@@ -349,3 +420,5 @@ if CONFIG['save_figures']:
 plt.show()
 plt.close()
 
+
+# %%
