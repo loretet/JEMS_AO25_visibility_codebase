@@ -140,10 +140,11 @@ if preprocess_to_clean_1_min:
     vis_hourly_10min_mean = ds_start.vis_10min.resample(time10='1h', origin='start').mean(dim='time10').assign_coords(time10=vis_hourly_15min.time01.rename({'time01': 'time10'}))
 else:
     # Hourly quantiles and summary statistics of the 1-minute series.
-    vis_hourly_15min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(15/60, method='closest_observation', dim='time')
-    vis_hourly_10min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(10/60, method='closest_observation', dim='time')
-    vis_hourly_5min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(5/60, method='closest_observation', dim='time')
-    vis_hourly_1min = ds_start.vis_1min.resample(time='1h', origin='start').quantile(1/60, method='closest_observation', dim='time')
+    origin = pd.to_datetime(CONFIG['start_date']) + pd.Timedelta(minutes=30)
+    vis_hourly_15min = ds_start.vis_1min.resample(time='1h', origin=origin).quantile(15/60, method='closest_observation', dim='time')
+    vis_hourly_10min = ds_start.vis_1min.resample(time='1h', origin=origin).quantile(10/60, method='closest_observation', dim='time')
+    vis_hourly_5min = ds_start.vis_1min.resample(time='1h', origin=origin).quantile(5/60, method='closest_observation', dim='time')
+    vis_hourly_1min = ds_start.vis_1min.resample(time='1h', origin=origin).quantile(1/60, method='closest_observation', dim='time')
 
     # Drop quantile coordinates before merging arrays into a common dataset.
     vis_hourly_15min = vis_hourly_15min.drop_vars('quantile')
@@ -151,18 +152,18 @@ else:
     vis_hourly_5min = vis_hourly_5min.drop_vars('quantile')
     vis_hourly_1min = vis_hourly_1min.drop_vars('quantile')
 
-    vis_hourly_minimum = ds_start.vis_1min.resample(time='1h', origin='start').min(dim='time')
-    vis_hourly_median = ds_start.vis_1min.resample(time='1h', origin='start').median(dim='time')
+    vis_hourly_minimum = ds_start.vis_1min.resample(time='1h', origin=origin).min(dim='time')
+    vis_hourly_median = ds_start.vis_1min.resample(time='1h', origin=origin).median(dim='time')
 
     # Hourly minimum of the 10-minute output.
-    vis_hourly_10mminimum = ds_start.vis_10min.resample(time='1h', origin='start').min(dim='time')
+    vis_hourly_10mminimum = ds_start.vis_10min.resample(time='1h', origin=origin).min(dim='time')
     
     # Hourly harmonic and arithmetic means of the 1- and 10-minute series.
-    vis_hourly_01mharmonic = ds_start.vis_1min.resample(time='1h', origin='start').reduce(harmonic_mean)
-    vis_hourly_10mharmonic = ds_start.vis_10min.resample(time='1h', origin='start').reduce(harmonic_mean)
+    vis_hourly_01mharmonic = ds_start.vis_1min.resample(time='1h', origin=origin).reduce(harmonic_mean)
+    vis_hourly_10mharmonic = ds_start.vis_10min.resample(time='1h', origin=origin).reduce(harmonic_mean)
 
-    vis_hourly_01min_mean = ds_start.vis_1min.resample(time='1h', origin='start').mean(dim='time')
-    vis_hourly_10min_mean = ds_start.vis_10min.resample(time='1h', origin='start').mean(dim='time')
+    vis_hourly_01min_mean = ds_start.vis_1min.resample(time='1h', origin=origin).mean(dim='time')
+    vis_hourly_10min_mean = ds_start.vis_10min.resample(time='1h', origin=origin).mean(dim='time')
 
     
 if preprocess_to_clean_1_min:
