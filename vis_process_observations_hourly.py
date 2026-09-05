@@ -30,7 +30,8 @@ IMG_DIR="/home/nelc/Projects/visibility_study/Figures"
 CONFIG = {
     'start_date': '2025-08-12 00:00',
     'end_date': '2025-09-16 00:00',
-    'download': True,
+    'save_figures': True,
+    'download': False,
     'download_link': "https://bolin.su.se/data/s3/upload-next/next-s3-uploads/138b9309-929c-464c-916f-178d032534e3/Oden-AO2025-present-weather.zip",
     'paths': {
         'obs_in_dir': f'{RUN_DIR}/obs_data/download/',
@@ -198,11 +199,27 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     plt.ylabel('Visibility (m)')
     plt.xlabel('Time')
     plt.legend(ncol=3, loc='upper left', bbox_to_anchor=(-0.02, 1.25))
-    plt.savefig(f'{plot_dir}/obs_processing_reducedSet_{date.strftime("%Y-%m-%d")}.png', bbox_inches='tight')
+    if CONFIG['save_figures']:
+        plt.savefig(f'{plot_dir}/obs_processing_reducedSet_{date.strftime("%Y-%m-%d")}.png', bbox_inches='tight')
+    plt.show()
     plt.close()
 
 
 #%% 6.2 DIAGNOSTIC FIGURES – Visibility Distributions
+
+cp = sns.color_palette("colorblind")
+# Insert light grey and gray before the colorblind palette
+cp = ['lightgrey', 'grey'] + cp
+
+variable_names_for_legend = {
+    'visas_01min': 'PWD22 1-min output',
+    'visas_10min': 'PWD22 10-min output',
+    'visas10m_minimum': 'Hourly minimum of 10-min output',
+    'visas01m_harmonic': 'Hourly harmonic mean of 1-min output',
+    'visas10m_harmonic': 'Hourly harmonic mean of 10-min output',
+    'visas01m_mean': 'Hourly mean of 1-min output',
+    'visas10m_mean': 'Hourly mean of 10-min output'
+}
 
 # Compare visibility distributions across aggregation methods.
 from utils import set_nice_log_ticks
@@ -240,6 +257,8 @@ plt.xlabel('Visibility (m)')
 plt.ylabel('Frequency')
 plt.legend(loc='upper left', ncol=1)
 
+plt.show()
+plt.close()
 
 def plot_quantiles(data, ax, plot_kwargs={}, time_var='time'):
     data = data.dropna(time_var).data
@@ -247,14 +266,16 @@ def plot_quantiles(data, ax, plot_kwargs={}, time_var='time'):
 
 plt.figure(figsize=(8,6), dpi=300)
 ax = plt.gca()
-for variable in ds_hourly.data_vars:
-    plot_quantiles(ds_hourly[variable], ax, plot_kwargs={'label': variable, 's': 10}, time_var=ds_hourly[variable].dims[0])
+for i, variable in enumerate(ds_hourly.data_vars):
+    plot_quantiles(ds_hourly[variable], ax, plot_kwargs={'label': variable_names_for_legend[variable], 's': 10, 'color': cp[i]}, time_var=ds_hourly[variable].dims[0])
     plt.xscale('log')
     set_nice_log_ticks(plt.gca(), which='x')
     plt.xlabel('Visibility (m)')
     plt.ylabel('Cumulative Probability')
     plt.legend(loc='upper left', ncol=1)
 
+plt.show()
+plt.close()
 
 
 #%% 6.3 DIAGNOSTIC FIGURES – Visibility Categories
@@ -297,6 +318,9 @@ df = pd.DataFrame({
     'Dataset': np.concatenate([[variable]*len(vis_cat_counts[variable]) for variable in vis_cat_counts])
 })
 
+plt.show()
+plt.close()
+
 
 plt.figure(figsize=(12,8))
 p = sns.barplot(data=df, x='Visibility Category', y='Count', hue='Dataset', palette=cp)
@@ -316,11 +340,12 @@ if show_percentage:
             percentage = height / total * 100
             plt.gca().annotate(f'{percentage:.0f}%', (p.get_x() + p.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=12)
 
-if show_percentage:
-    plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.png', dpi=300, bbox_inches='tight')
-else:
-    plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
+if CONFIG['save_figures']:
+    if show_percentage:
+        plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.png', dpi=300, bbox_inches='tight')
+    else:
+        plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
 
-plt.gca().patches[0]
+plt.show()
+plt.close()
 
-# %%
