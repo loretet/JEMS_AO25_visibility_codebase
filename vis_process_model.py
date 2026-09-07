@@ -1,7 +1,11 @@
 #%% Imports
+# Utilities for loading model/observation data, computing visibility diagnostics,
+# and producing the analysis figures.
 import seaborn as sns
 import xarray as xr
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap, BoundaryNorm
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 import pandas as pd
 import os
@@ -25,17 +29,18 @@ CONFIG = {
 
 
 
-# %%
+#%% 2. PLOT SETUP
+# Configure the common plotting style and output directory.
 sns.set_style('whitegrid')
 sns.set_context('talk')
 
 # %%
 plotdir = IMG_DIR + '/model_processing'
-# make sure the plot directory exists
+# Keep all figures produced by this processing script in one subdirectory.
 os.makedirs(plotdir, exist_ok=True)
 
-# %%
-# Visualize extinction coefficient parametrisastion
+#%% 3. EXTINCTION COEFFICIENT PARAMETERIZATIONS
+# Visualize how each hydrometeor contribution varies with mixing ratio.
 
 
 q = np.linspace(1e-6, 1e-3, 1000)  # kg/kg
@@ -69,8 +74,8 @@ plt.savefig(plotdir + '/extinction_coefficient_parametrizations.png', bbox_inche
 # %% [markdown]
 # https://www.ecmwf.int/sites/default/files/elibrary/2003/11401-recommendations-verification-local-weather-forecasts.pdf
 
-# %%
-# Import datasets
+#%% 4. LOAD INPUT DATA
+# Load the IFS model data and the hourly observation dataset configured above.
 file = CONFIG['paths']['model_in']
 ds = xr.open_dataset(file)
 ds
@@ -79,9 +84,8 @@ ds_obs_1h = xr.open_dataset(CONFIG['paths']['obs_in'])
 # ds_obs_1h = xr.open_dataset('visibility_study_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc')
 ds_obs_1h
 
-# %%
-# Compute air density in lowest model level
-# Compute density as it is done in the IFS code
+#%% 5. MODEL EXTINCTION DIAGNOSTICS
+# Compute air density in the lowest model level (as done in the IFS) using the dry-air gas constant, pressure and temperature.
 R_d = 287.0597 # J kg-1 K-1 gas concstant for dry air (from IFS documentation)
 ds_ll = ds.sel(level=137)
 
@@ -89,9 +93,9 @@ dens_ll = ds_ll.pres / (R_d * ds_ll.t)
 ds['density'] = ('time', dens_ll.data)
 
 
-# %%
-# Add contribution to backscatter from liquid, ice, rain, snow
-# Compute extinction coefficient contributions from different hydrometeors using the parameterizations and model mixing ratios
+# Add extinction contributions from liquid water, ice, rain, and snow.
+# The model mixing ratios are converted to extinction coefficients using the
+# parameterizations imported from utils.
 
 ds['b_liq'] = compute_extinction_coefficient_liq(ds.clwc.sel(level=137), ds.density)
 ds['b_ice'] = compute_extinction_coefficient_ice(ds.ciwc.sel(level=137), ds.density)
@@ -110,7 +114,8 @@ ds
 
 
 
-# %% Plot height of lowest model levels
+#%% 6. LOWEST MODEL-LEVEL GEOMETRY
+# Inspect the heights of the model levels used in the low-level averaging.
 ds = ds.assign_coords(halflevel=np.arange(74, 139))
 for i in range(127,138):
     ds.z_half.sel(halflevel=i+1).plot(color='k', linestyle=':', lw=1, alpha=0.6)
@@ -130,11 +135,11 @@ print(ds.z.sel(level=131).mean().item())
 print(ds.z_half.sel(halflevel=131).mean().item(), ds.z_half.sel(halflevel=132).mean().item())
 
 
-# %% [markdown]
-# ## Explore different number of levels
+#%% 7. LOW-LEVEL MEAN VISIBILITY
+# Explore visibility estimates based on different numbers of model levels.
 
 # %%
-# Add vis and contributions for low lvl mean
+# Compute visibility from either one model level or the mean of a level range.
 def compute_visibility_lowLvlMean(ds, level=slice(128,137)):
     if isinstance(level, int):
         b_liq_lowLvlMean = compute_extinction_coefficient_liq(ds.clwc.sel(level=level), ds.density)
@@ -152,6 +157,7 @@ def compute_visibility_lowLvlMean(ds, level=slice(128,137)):
     return vis_hydro_lowLvlMean
 
 max_lev = 137
+# Store one diagnostic for each low-level range ending at the lowest model level.
 for i in range(11, 0, -1):
     min_lev = max_lev - i + 1
     print(f'{i}, Computing visibility from low level mean for levels {min_lev} to {max_lev}')
@@ -161,18 +167,13 @@ for i in range(11, 0, -1):
         level = slice(min_lev, max_lev)
     vis_category_lowLvlMean = compute_visibility_lowLvlMean(ds, level=level)
     vis_category_lowLvlMean.name = f'vis_from_hydro_lowLvlMean_{i}levels'
+    # Cap the diagnostic at 20 km to keep extreme values out of the comparisons.
     vis_category_lowLvlMean[vis_category_lowLvlMean>20000] = 20000
     ds[vis_category_lowLvlMean.name] = vis_category_lowLvlMean
 
 
-# %%
-# ds
-
-# # %%
-# xr.open_dataset('visibility_study_data/ifs_oper_oden_20250811_20250915_day2_new_visibility_diagnostic_v1.nc')
-
-# %%
-# Save new low level mean visibility variables to the output file
+#%% 8. SAVE MODEL DIAGNOSTICS
+# Save the original visibility and the newly computed low-level diagnostics.
 new_lowLvlMean_vars = [f'vis_from_hydro_lowLvlMean_{i}levels' for i in range(1, 12)]
 variables = ['vis'] + new_lowLvlMean_vars
 file = CONFIG['paths']['model_out']
@@ -181,13 +182,15 @@ ds[variables].to_netcdf(file)
 
 
 
-# %%
-# Make sure we use the same time period for the observations and the model data
+#%% 9. VISIBILITY CATEGORY COUNTS
+# Restrict both datasets to their common timestamps before comparing categories.
 common_time = np.intersect1d(ds.time, ds_obs_1h.time)
 ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
 # %%
+# Use a distinct color for each low-level configuration and neutral colors for
+# the observation reference series.
 cp = sns.color_palette("hls", n_colors=11)
 cp.reverse()
 cp.append('lightgrey')
@@ -198,9 +201,7 @@ cp
 
 
 # %%
-# Plot occurrence histogram of visibility categories for observations and model data
-# make a sns grouped barchart with the same data as the previous histogram, but with the different visibility categories as groups
-# First we need to categorize the visibility into the same bins as before
+# Categorize observations and model diagnostics using the same visibility bins.
 
 
 bins = np.array([0,800,3000,100000])
@@ -213,14 +214,14 @@ for i in range(11, 0, -1):
     vis_category_lowLvlMean_i = pd.cut(ds_this[f'vis_from_hydro_lowLvlMean_{i}levels'], bins=bins, labels=labels)
     vis_vategory_lowLvlMean_range[f'{i}levels'] = vis_category_lowLvlMean_i
 
-# Now we can count the frequency of each category for the observations and the model data
+# Count category frequencies for observations and each model configuration.
 obs_counts = vis_category_obs.value_counts().sort_index()
 obs_counts_harm = vis_category_obs_harm.value_counts().sort_index()
 lowLvlMean_range_counts = {}
 for i in range(11, 0, -1):
     lowLvlMean_range_counts[f'{i}levels'] = vis_vategory_lowLvlMean_range[f'{i}levels'].value_counts().sort_index()
 
-# Create a dataframe for seaborn
+# Assemble the counts in the long format expected by seaborn.
 df = pd.DataFrame({
     'Visibility Category': np.concatenate([obs_counts.index, obs_counts_harm.index]),
     'Count': np.concatenate([obs_counts.values, obs_counts_harm.values]),
@@ -228,8 +229,7 @@ df = pd.DataFrame({
 })
 
 
-# Add the lowLvlMean_range_counts to the dataframe
-# for i in range(10, 0, -1):
+# Add the low-level mean counts to the plotting dataframe.
 for i in range(1, 12):
     df = pd.concat([df, pd.DataFrame({
         'Visibility Category': lowLvlMean_range_counts[f'{i}levels'].index,
@@ -242,7 +242,7 @@ p = sns.barplot(data=df, x='Visibility Category', y='Count', hue='Dataset', pale
 plt.ylabel('Frequency')
 plt.legend(loc='upper right', bbox_to_anchor=(1.5, 1))
 
-# Annotate the percentage on top of the bars only for bars
+# Optionally annotate bars with percentages relative to the observations.
 show_percentage = False
 if show_percentage:
     for p in plt.gca().patches:
@@ -252,7 +252,7 @@ if show_percentage:
             percentage = height / total * 100
             plt.gca().annotate(f'{percentage:.0f}%', (p.get_x() + p.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=9)
 
-# mark frequency of observations with visibility below 800m with a horizontal line
+# Mark the observed frequency of each category for visual comparison.
 plt.axhline(obs_counts[labels[0]], xmin=0.02, xmax=0.32, color='grey', lw=1, ls='--', alpha=0.6)
 plt.axhline(obs_counts[labels[1]], xmin=0.35, xmax=0.65, color='grey', lw=1, ls='--', alpha=0.6)
 plt.axhline(obs_counts[labels[2]], xmin=0.68, xmax=0.98, color='grey', lw=1, ls='--', alpha=0.6)
@@ -265,8 +265,8 @@ else:
 
 
 
-# %%
-# for each visibility category, compute the difference in counts between the observations and the model data for each low level mean range, and plot it as a grouped bar chart
+#%% 10. CATEGORY-COUNT DIFFERENCES
+# Compute model-minus-observation differences for every category and level range.
 
 
 df_diff = pd.DataFrame(columns=['Visibility Category', 'Count Difference', 'Dataset'])
@@ -283,10 +283,7 @@ for i in range(1, 12):
 
 df_diff
 
-# %%
-# Plot occurrence histogram of visibility categories for observations and model data
-# make a sns grouped barchart with the same data as the previous histogram, but with the different visibility categories as groups
-# First we need to categorize the visibility into the same bins as before
+# Plot the category-count differences as a grouped bar chart.
 
 
 
@@ -310,13 +307,13 @@ plt.title('Difference in counts between model and observations')
 
 
 
-# %%
-# Heat map: time on x-axis, observations + number of levels on y-axis, color = visibility category
+#%% 11. VISIBILITY CATEGORY HEATMAP
+# Show the observed and modeled visibility category at each common timestamp.
 import pandas as pd
 from matplotlib.colors import ListedColormap, BoundaryNorm
 from matplotlib.ticker import MaxNLocator
 
-# Use only common timestamps between model and observations
+# Use only common timestamps between model and observations.
 common_time = np.intersect1d(ds.time.values, ds_obs_1h.time.values)
 common_time = pd.to_datetime(common_time)
 ds_this = ds.sel(time=common_time)
@@ -325,12 +322,12 @@ ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 # Visibility bins/categories
 bins = np.array([0, 800, 3000, np.inf])
 
-# Row 0: observations; Rows 1..11: low-level mean visibility using 1..11 levels
+# Row 0 contains observations; rows 1..11 contain the low-level configurations.
 n_levels = 11
 n_time = len(common_time)
 cat_grid = np.full((n_levels + 1, n_time), fill_value=-1, dtype=int)
 
-# Convert visibility values to category codes 0,1,2
+# Convert visibility values to category codes 0, 1, and 2; use -1 for missing.
 obs_cat = pd.cut(ds_obs_1h_this.visas10m_minimum.values, bins=bins, labels=False, include_lowest=True)
 cat_grid[0, :] = np.where(np.isnan(obs_cat), -1, obs_cat).astype(int)
 
@@ -339,13 +336,13 @@ for i in range(1, n_levels + 1):
     model_cat = pd.cut(ds_this[vis_name].values, bins=bins, labels=False, include_lowest=True)
     cat_grid[i, :] = np.where(np.isnan(model_cat), -1, model_cat).astype(int)
 
-# Discrete colormap: missing + 3 visibility categories
+# Discrete colormap: missing + the three visibility categories.
 cmap = ListedColormap(['#D9D9D9', '#D62728', '#FFB000', "#2C83DB"])
 norm = BoundaryNorm([-1.5, -0.5, 0.5, 1.5, 2.5], cmap.N)
 
 fig, ax = plt.subplots(figsize=(14, 7), dpi=300)
 
-# pcolormesh expects one extra row/column edge; duplicate last row to satisfy shape
+# pcolormesh needs one extra row edge, so duplicate the final row.
 mesh = ax.pcolormesh(
     common_time,
     np.arange(n_levels + 2),
@@ -355,7 +352,7 @@ mesh = ax.pcolormesh(
     shading='auto'
  )
 
-# Put y-ticks at row centers
+# Put y-ticks at row centers.
 y_ticks = np.arange(n_levels + 1) + 0.5
 y_labels = ['Obs'] + [f'{i} levels' for i in range(1, n_levels + 1)]
 ax.set_yticks(y_ticks)
@@ -367,7 +364,7 @@ ax.set_title('Visibility category by time (Obs and low-level mean configurations
 ax.xaxis.set_major_locator(MaxNLocator(10))
 fig.autofmt_xdate()
 
-# Colorbar with category labels
+# Colorbar with category labels.
 cbar = fig.colorbar(mesh, ax=ax, ticks=[-1, 0, 1, 2], pad=0.02)
 cbar.ax.set_yticklabels(['missing', '<=800m', '800m-3km', '>3km'])
 cbar.set_label('Visibility category')
@@ -375,13 +372,13 @@ cbar.set_label('Visibility category')
 plt.tight_layout()
 plt.show()
 
-# %%
-# Heat map: time on x-axis, number of levels on y-axis, color = difference in visibility category to observations
+#%% 12. CATEGORY-DIFFERENCE HEATMAP
+# Show model category minus observed category for each low-level configuration.
 import pandas as pd
 from matplotlib.colors import ListedColormap, BoundaryNorm
 from matplotlib.ticker import MaxNLocator
 
-# Use only common timestamps between model and observations
+# Use only common timestamps between model and observations.
 common_time = np.intersect1d(ds.time.values, ds_obs_1h.time.values)
 common_time = pd.to_datetime(common_time)
 ds_this = ds.sel(time=common_time)
@@ -392,7 +389,7 @@ bins = np.array([0, 800, 5000, np.inf])
 n_levels = 11
 n_time = len(common_time)
 
-# Observation categories (used as reference for every level row)
+# Observation categories are used as the reference for every model row.
 obs_cat = pd.cut(
     ds_obs_1h_this.visas10m_minimum.values,
     bins=bins,
@@ -400,7 +397,8 @@ obs_cat = pd.cut(
     include_lowest=True
 ).astype(float)
 
-# Difference grid: rows are 1..11 levels, values are model_cat - obs_cat
+# Difference grid: rows are 1..11 levels; values are model category minus
+# observation category.
 diff_grid = np.full((n_levels, n_time), np.nan, dtype=float)
 
 for i in range(1, n_levels + 1):
@@ -417,10 +415,10 @@ for i in range(1, n_levels + 1):
     diff_row[valid] = model_cat[valid] - obs_cat[valid]
     diff_grid[i - 1, :] = diff_row
 
-# Encode missing as -9 so it gets its own color
+# Encode missing values as -9 so they receive their own color.
 plot_grid = np.where(np.isfinite(diff_grid), diff_grid, -9)
 
-# Colors for differences: missing, -2, -1, 0, +1, +2
+# Colors for differences: missing, -2, -1, 0, +1, and +2.
 cmap = ListedColormap([
     '#D9D9D9',  # missing
     '#2166AC',  # -2
@@ -442,7 +440,7 @@ mesh = ax.pcolormesh(
     shading='auto'
  )
 
-# Put y-ticks at row centers
+# Put y-ticks at row centers.
 y_ticks = np.arange(n_levels) + 0.5
 y_labels = [f'{i} levels' for i in range(1, n_levels + 1)]
 ax.set_yticks(y_ticks)
@@ -454,7 +452,7 @@ ax.set_title('Visibility category difference vs observations (model - obs catego
 ax.xaxis.set_major_locator(MaxNLocator(10))
 fig.autofmt_xdate()
 
-# Colorbar with explicit category-difference labels
+# Colorbar with explicit category-difference labels.
 cbar = fig.colorbar(mesh, ax=ax, ticks=[-9, -2, -1, 0, 1, 2], pad=0.02)
 cbar.ax.set_yticklabels(['missing', '-2', '-1', '0', '+1', '+2'])
 cbar.set_label('Category difference (model - obs)')
@@ -462,14 +460,11 @@ cbar.set_label('Category difference (model - obs)')
 plt.tight_layout()
 plt.show()
 
-# %%
-# plot both in one figure with two subplots, one for the categories and one for the differences
-# Heat map: time on x-axis, observations + number of levels on y-axis, color = visibility category
-import pandas as pd
-from matplotlib.colors import ListedColormap, BoundaryNorm
-from matplotlib.ticker import MaxNLocator
+#%% 13. COMBINED CATEGORY FIGURE
+# Plot the category and category-difference heatmaps together for direct comparison.
 
-# Use only common timestamps between model and observations
+
+# Use only common timestamps between model and observations.
 common_time = np.intersect1d(ds.time.values, ds_obs_1h.time.values)
 common_time = pd.to_datetime(common_time)
 ds_this = ds.sel(time=common_time)
@@ -478,12 +473,12 @@ ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 # Visibility bins/categories
 bins = np.array([0, 800, 3000, np.inf])
 
-# Row 0: observations; Rows 1..11: low-level mean visibility using 1..11 levels
+# Row 0 contains observations; rows 1..11 contain the low-level configurations.
 n_levels = 11
 n_time = len(common_time)
 cat_grid = np.full((n_levels + 1, n_time), fill_value=-1, dtype=int)
 
-# Convert visibility values to category codes 0,1,2
+# Convert visibility values to category codes 0, 1, and 2; use -1 for missing.
 obs_cat = pd.cut(ds_obs_1h_this.visas10m_minimum.values, bins=bins, labels=False, include_lowest=True)
 cat_grid[0, :] = np.where(np.isnan(obs_cat), -1, obs_cat).astype(int)
 
@@ -492,13 +487,13 @@ for i in range(1, n_levels + 1):
     model_cat = pd.cut(ds_this[vis_name].values, bins=bins, labels=False, include_lowest=True)
     cat_grid[i, :] = np.where(np.isnan(model_cat), -1, model_cat).astype(int)
 
-# Discrete colormap: missing + 3 visibility categories
+# Discrete colormap for the three visibility categories.
 cmap = ListedColormap([ '#D62728', '#FFB000', "#2C83DB"])
 norm = BoundaryNorm([ -0.5, 0.5, 1.5, 2.5], cmap.N)
 
 fig, axs = plt.subplots(nrows=2, figsize=(20, 5*2), dpi=300)
 ax=axs[0]
-# pcolormesh expects one extra row/column edge; duplicate last row to satisfy shape
+# pcolormesh needs one extra row edge, so duplicate the final row.
 mesh = ax.pcolormesh(
     common_time,
     np.arange(n_levels + 2),
@@ -508,7 +503,7 @@ mesh = ax.pcolormesh(
     shading='auto'
  )
 
-# Put y-ticks at row centers
+# Put y-ticks at row centers.
 y_ticks = np.arange(n_levels + 1) + 0.5
 y_labels = ['Obs'] + [f'{i} levels' for i in range(1, n_levels + 1)]
 ax.set_yticks(y_ticks)
@@ -520,17 +515,17 @@ ax.set_title('Visibility category by time (Obs and low-level mean configurations
 ax.xaxis.set_major_locator(MaxNLocator(10))
 fig.autofmt_xdate()
 
-# Colorbar with category labels
+# Colorbar with category labels.
 cbar = fig.colorbar(mesh, ax=ax, ticks=[-1, 0, 1, 2], pad=0.02)
 cbar.ax.set_yticklabels(['missing', '<=800m', '800m-3km', '>3km'])
 cbar.set_label('Visibility category')
 
-# Heat map: time on x-axis, number of levels on y-axis, color = difference in visibility category to observations
+# Add the category-difference heatmap below the category heatmap.
 import pandas as pd
 from matplotlib.colors import ListedColormap, BoundaryNorm
 from matplotlib.ticker import MaxNLocator
 
-# Use only common timestamps between model and observations
+# Use only common timestamps between model and observations.
 common_time = np.intersect1d(ds.time.values, ds_obs_1h.time.values)
 common_time = pd.to_datetime(common_time)
 ds_this = ds.sel(time=common_time)
@@ -540,7 +535,7 @@ ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 n_levels = 11
 n_time = len(common_time)
 
-# Observation categories (used as reference for every level row)
+# Observation categories are used as the reference for every model row.
 obs_cat = pd.cut(
     ds_obs_1h_this.visas10m_minimum.values,
     bins=bins,
@@ -548,7 +543,8 @@ obs_cat = pd.cut(
     include_lowest=True
 ).astype(float)
 
-# Difference grid: rows are 1..11 levels, values are model_cat - obs_cat
+# Difference grid: rows are 1..11 levels; values are model category minus
+# observation category.
 diff_grid = np.full((n_levels, n_time), np.nan, dtype=float)
 
 for i in range(1, n_levels + 1):
@@ -565,10 +561,10 @@ for i in range(1, n_levels + 1):
     diff_row[valid] = model_cat[valid] - obs_cat[valid]
     diff_grid[i - 1, :] = diff_row
 
-# Encode missing as -9 so it gets its own color
+# Encode missing values as -9 so they receive their own color.
 plot_grid = np.where(np.isfinite(diff_grid), diff_grid, -9)
 
-# Colors for differences: missing, -2, -1, 0, +1, +2
+# Colors for differences: missing, -2, -1, 0, +1, and +2.
 cmap = ListedColormap([
     # '#D9D9D9',  # missing
     '#2166AC',  # -2
@@ -590,7 +586,7 @@ mesh = ax.pcolormesh(
     shading='auto'
  )
 
-# Put y-ticks at row centers
+# Put y-ticks at row centers.
 y_ticks = np.arange(n_levels) + 0.5
 y_labels = [f'{i} levels' for i in range(1, n_levels + 1)]
 ax.set_yticks(y_ticks)
@@ -602,7 +598,7 @@ ax.set_title('Visibility category difference vs observations (model - obs catego
 ax.xaxis.set_major_locator(MaxNLocator(10))
 fig.autofmt_xdate()
 
-# Colorbar with explicit category-difference labels
+# Colorbar with explicit category-difference labels.
 cbar = fig.colorbar(mesh, ax=ax, ticks=[-9, -2, -1, 0, 1, 2], pad=0.02)
 cbar.ax.set_yticklabels(['missing', '-2', '-1', '0', '+1', '+2'])
 cbar.set_label('Category difference (model - obs)')
@@ -612,6 +608,5 @@ plt.savefig(plotdir + '/visibility_category_heatmap_lowLvlMeanRanges.png', dpi=3
 plt.show()
 
 # %%
-
 
 
