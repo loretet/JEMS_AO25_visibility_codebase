@@ -174,7 +174,7 @@ def extract_nearest_hourly_shiptrack_surface(ds, date, tree, verbose=False):
     ds_xr = ds.to_xarray()
     for i_time in range(24): # step through hourly position
         # Get index of nearest point
-        day1p5_12z_datetime = pd.to_datetime(f"{date}T{i_time:2d}:00") + pd.to_timedelta('12h') + pd.to_timedelta('12h') # init at 12Z and 12 hour lead time at first timestep
+        day1p5_12z_datetime = pd.to_datetime(f"{date}T{i_time:02d}:00") + pd.to_timedelta('12h') + pd.to_timedelta('12h') # init at 12Z and 12 hour lead time at first timestep
         position = ship_track[ship_track.datetime==day1p5_12z_datetime]
         position = [position.lat.values[0], position.lon.values[0]]
         if verbose:
