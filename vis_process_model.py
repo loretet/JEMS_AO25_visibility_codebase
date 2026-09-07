@@ -610,33 +610,6 @@ ds[variables].to_netcdf(file)
 
 
 
-# # %%
-# start_time = CONFIG['start_date']
-# end_time = CONFIG['end_date']
-# # start_time = "2025-08-12 00:00"
-# # end_time = "2025-09-15 23:00"
-# ds_sel = ds.sel(time=slice(start_time, end_time))
-# ds_obs_sel = ds_obs_1h.sel(time=slice(start_time, end_time))
-
-# plt.figure(figsize=(12,6))
-# ds_obs_sel.visas10m_minimum.plot(label='Observations', lw=0, marker='.', color='k')
-# # fill between 100 and observations
-# plt.fill_between(ds_obs_sel.time, 100, ds_obs_sel.visas10m_minimum, color='k', alpha=0.1)
-
-# for i in range(11, 0, -1):
-#     vis_name = f'vis_from_hydro_lowLvlMean_{i}levels'
-#     ds_sel[vis_name].plot(label=f'{i} levels', lw=0, marker='.')
-
-# plt.yscale('log')
-# set_nice_log_ticks(plt.gca(), which='y')
-# plt.ylabel('Visibility (m)')
-# plt.xlabel('Time')
-# plt.legend(loc='upper right', bbox_to_anchor=(1.3, 1))
-# plt.ylim(200, None)
-
-# %%
-# Make a heat map with time on x-axis and obs or number of levels on y-axis, and color is the visibility category (<=800m, 800m-5km, >5km)
-
 
 # %%
 # Make sure we use the same time period for the observations and the model data
@@ -644,286 +617,13 @@ common_time = np.intersect1d(ds.time, ds_obs_1h.time)
 ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
-# # %%
-# ds_this
-
-# # %%
-# common_time
-
-# # %%
-# from utils import set_nice_log_ticks
-# # Make sure we use the same time period for the observations and the model data
-# common_time = np.intersect1d(ds.time, ds_obs_1h.time)
-# # ds_this = ds.sel(time=common_time)
-# # ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
-# ds_this = ds.where(ds.time.isin(common_time), drop=True)
-# ds_obs_1h_this = ds_obs_1h.where(ds_obs_1h.time.isin(common_time), drop=True)
-
-
-# # Plot distribution of visibility with lowLvlMean and control
-# bins = np.logspace(np.log10(100), np.log10(20000), 50)
-# bins = np.array([100,800,5000,100000])
-# plt.figure(figsize=(10,8), dpi=300)
-
-# ds_obs_1h_this.visas10m_minimum.plot.hist(bins=bins, alpha=0.2, label='Observations (10m minimum)', color='k', histtype='stepfilled')
-# ds_obs_1h_this.visas01m_harmonic.plot.hist(bins=bins, alpha=0.2, label='Observations (01m harmonic)', color='k', histtype='stepfilled', alpha=0.2)
-# # ds_this.vis_from_hydro_lowestLvl.plot.hist(bins=bins, alpha=1, label='Lowest Level', histtype='step')
-# # ds_this.vis_from_hydro_lowLvlMean.plot.hist(bins=bins, alpha=1, label='Low Level Mean', histtype='step')
-
-# for i in range(1,12):
-#     vis_category_lowLvlMean = ds_this[f'vis_from_hydro_lowLvlMean_{i}levels']
-#     vis_category_lowLvlMean.plot.hist(bins=bins, alpha=1, label=f'Low Level Mean {i} levels', histtype='step', color=plt.cm.rainbow(i/12))
-#     # vis_category_lowLvlMean.plot.hist(bins=bins, alpha=1, label=f'Low Level Mean {i} levels', histtype='step')
-
-# plt.xscale('log')
-# set_nice_log_ticks(plt.gca(), which='x')
-# plt.xlabel('Visibility (m)')
-# plt.ylabel('Frequency')
-# plt.legend(loc='upper left', fontsize=8, ncol=2)
-
-# # %%
-# from utils import set_nice_log_ticks
-# # Make sure we use the same time period for the observations and the model data
-# common_time = np.intersect1d(ds.time, ds_obs_1h.time)
-# # ds_this = ds.sel(time=common_time)
-# # ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
-# ds_this = ds.where(ds.time.isin(common_time), drop=True)
-# ds_obs_1h_this = ds_obs_1h.where(ds_obs_1h.time.isin(common_time), drop=True)
-
-
-# # Plot distribution of visibility with lowLvlMean and control
-# bins = np.logspace(np.log10(100), np.log10(20000), 50)
-# # bins = np.array([100,800,5000,100000])
-
-# plt.figure(figsize=(6,4), dpi=300)
-
-# ds_obs_1h_this.visas10m_minimum.plot.hist(bins=bins, alpha=0.2, label='Observations', color='k', histtype='stepfilled')
-# # ds_this.vis_from_hydro_lowestLvl.plot.hist(bins=bins, alpha=1, label='Lowest Level', histtype='step')
-# # ds_this.vis_from_hydro_lowLvlMean.plot.hist(bins=bins, alpha=1, label='Low Level Mean', histtype='step')
-
-# for i in range(1,12):
-#     vis_category_lowLvlMean = ds_this[f'vis_from_hydro_lowLvlMean_{i}levels']
-#     vis_category_lowLvlMean.plot.hist(bins=bins, alpha=1, label=f'Low Level Mean {i} levels', histtype='step', color=plt.cm.rainbow(i/12))
-#     # vis_category_lowLvlMean.plot.hist(bins=bins, alpha=1, label=f'Low Level Mean {i} levels', histtype='step')
-
-# plt.xscale('log')
-# set_nice_log_ticks(plt.gca(), which='x')
-# plt.xlabel('Visibility (m)')
-# plt.ylabel('Frequency')
-# plt.legend(loc='upper left', fontsize=8, ncol=2)
-
-# # %%
-# import numpy as np
-
-# # Make sure we use the same time period for the observations and the model data
-# common_time = np.intersect1d(ds.time, ds_obs_1h.time)
-# ds_this = ds.where(ds.time.isin(common_time), drop=True)
-# ds_obs_1h_this = ds_obs_1h.where(ds_obs_1h.time.isin(common_time), drop=True)
-
-# # Plot histogram count differences relative to observations
-# bins = np.logspace(np.log10(100), np.log10(20000), 50)
-
-# obs_vals = ds_obs_1h_this.visas10m_minimum.values
-# obs_vals = obs_vals[np.isfinite(obs_vals)]
-# obs_hist, bin_edges = np.histogram(obs_vals, bins=bins)
-# bin_centers = np.sqrt(bin_edges[:-1] * bin_edges[1:])
-
-
-# from utils import set_nice_log_ticks
-# plt.figure(figsize=(6,6), dpi=300)
-# plt.axhline(0, color='k', lw=1, alpha=0.6)
-
-# plot_diff = True
-
-# if not plot_diff:
-#     plt.plot(bin_centers, obs_hist, label='Observations', color='k')
-#     # fill between zero and obs_hist
-#     plt.fill_between(bin_centers, 0, obs_hist, color='k', alpha=0.4)
-
-# for i in range(1, 12):
-#     vis_category_lowLvlMean = ds_this[f'vis_from_hydro_lowLvlMean_{i}levels'].values
-#     vis_category_lowLvlMean = vis_category_lowLvlMean[np.isfinite(vis_category_lowLvlMean)]
-#     model_hist, _ = np.histogram(vis_category_lowLvlMean, bins=bin_edges)
-#     if plot_diff:
-#         hist_diff = model_hist - obs_hist
-#         plt.plot(bin_centers, hist_diff, label=f'Low Level Mean {i} levels', color=plt.cm.rainbow(i/12), alpha=0.8)
-#     else:
-#         plt.plot(bin_centers, model_hist, label=f'Low Level Mean {i} levels', color=plt.cm.rainbow(i/12), alpha=0.8)
-
-# # mark the visibility thesholds of 800m and 5000m with vertical lines
-# plt.axvline(800, color='darkred', lw=1, ls='--', alpha=0.6)
-
-# plt.xscale('log')
-# set_nice_log_ticks(plt.gca(), which='x')
-# plt.xlabel('Visibility (m)')
-# if plot_diff:
-#     plt.ylabel('Frequency difference (model - obs)')
-    
-# else:
-#     plt.ylabel('Frequency (model / obs)')
-# plt.legend(loc='upper left', fontsize=8,ncol=1)
-
 # %%
-# cp = sns.color_palette("viridis", n_colors=13)
 cp = sns.color_palette("hls", n_colors=11)
 cp.reverse()
 cp.append('lightgrey')
 cp.append('grey')
 cp.reverse()
 cp
-
-# # %%
-# # Plot occurrence histogram of visibility categories for observations and model data
-# # make a sns grouped barchart with the same data as the previous histogram, but with the different visibility categories as groups
-# # First we need to categorize the visibility into the same bins as before
-
-
-
-# bins = np.array([0,800,3000,100000])
-# # labels = ['<=800m', '800m-2km', '>2km']
-# labels = ['vis<=800m', '800m<vis<=3km', 'vis>3km']
-# vis_category_obs = pd.cut(ds_obs_1h_this.visas10m_minimum, bins=bins, labels=labels)
-# vis_category_lowestLvl = pd.cut(ds_this.vis_from_hydro_lowestLvl, bins=bins, labels=labels)
-# vis_category_lowLvlMean = pd.cut(ds_this.vis_from_hydro_lowLvlMean, bins=bins, labels=labels)
-
-# vis_vategory_lowLvlMean_range = {}
-# for i in range(11, 0, -1):
-#     vis_category_lowLvlMean_i = pd.cut(ds_this[f'vis_from_hydro_lowLvlMean_{i}levels'], bins=bins, labels=labels)
-#     vis_vategory_lowLvlMean_range[f'{i}levels'] = vis_category_lowLvlMean_i
-
-# # Now we can count the frequency of each category for the observations and the model data
-# obs_counts = vis_category_obs.value_counts().sort_index()
-# lowestLvl_counts = vis_category_lowestLvl.value_counts().sort_index()
-# lowLvlMean_counts = vis_category_lowLvlMean.value_counts().sort_index()
-# lowLvlMean_range_counts = {}
-# for i in range(11, 0, -1):
-#     lowLvlMean_range_counts[f'{i}levels'] = vis_vategory_lowLvlMean_range[f'{i}levels'].value_counts().sort_index()
-
-# # Create a dataframe for seaborn
-# df = pd.DataFrame({
-#     'Visibility Category': np.concatenate([obs_counts.index, ]),
-#     'Count': np.concatenate([obs_counts.values,]),
-#     'Dataset': ['Observations']*len(obs_counts) 
-# })
-# # # Create a dataframe for seaborn
-# # df = pd.DataFrame({
-# #     'Visibility Category': np.concatenate([obs_counts.index, lowestLvl_counts.index, lowLvlMean_counts.index]),
-# #     'Count': np.concatenate([obs_counts.values, lowestLvl_counts.values, lowLvlMean_counts.values]),
-# #     'Dataset': ['Observations']*len(obs_counts) + ['Lowest Level']*len(lowestLvl_counts) + ['Low Level Mean']*len(lowLvlMean_counts)
-# # })
-
-# # Add the lowLvlMean_range_counts to the dataframe
-# # for i in range(10, 0, -1):
-# for i in range(1, 12):
-#     df = pd.concat([df, pd.DataFrame({
-#         'Visibility Category': lowLvlMean_range_counts[f'{i}levels'].index,
-#         'Count': lowLvlMean_range_counts[f'{i}levels'].values,
-#         'Dataset': [f'Low Level Mean {i} levels']*len(lowLvlMean_range_counts[f'{i}levels'])
-#     })], ignore_index=True)
-
-# plt.figure(figsize=(10,8))
-# p = sns.barplot(data=df, x='Visibility Category', y='Count', hue='Dataset', palette=cp)
-# plt.ylabel('Frequency')
-# # plt.title('Frequency of visibility categories for observations and model data')
-# plt.legend(loc='upper right', bbox_to_anchor=(1.5, 1))
-
-# # Annotate the percentage on top of the bars only for bars
-# show_percentage = False
-# if show_percentage:
-#     for p in plt.gca().patches:
-#         if p.get_height() > 0: # check bar is larger than 0
-#             height = p.get_height()
-#             total = obs_counts.sum()
-#             percentage = height / total * 100
-#             plt.gca().annotate(f'{percentage:.0f}%', (p.get_x() + p.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=9)
-
-# # mark frequency of observations with visibility below 800m with a horizontal line
-# plt.axhline(obs_counts[labels[0]], xmin=0.02, xmax=0.32, color='grey', lw=1, ls='--', alpha=0.6)
-# plt.axhline(obs_counts[labels[1]], xmin=0.35, xmax=0.65, color='grey', lw=1, ls='--', alpha=0.6)
-# plt.axhline(obs_counts[labels[2]], xmin=0.68, xmax=0.98, color='grey', lw=1, ls='--', alpha=0.6)
-
-# if show_percentage:
-#     plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange_percentage.png', dpi=300, bbox_inches='tight')
-# else:
-#     plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange.png', dpi=300, bbox_inches='tight')
-
-
-
-# # %%
-# # Plot occurrence histogram of visibility categories for observations and model data
-# # make a sns grouped barchart with the same data as the previous histogram, but with the different visibility categories as groups
-# # First we need to categorize the visibility into the same bins as before
-
-
-
-# bins = np.array([0,800,5000,100000])
-# # labels = ['<=800m', '800m-2km', '>2km']
-# labels = ['vis<=800m', '800m<vis<=5km', 'vis>5km']
-# vis_category_obs = pd.cut(ds_obs_1h_this.visas10m_minimum, bins=bins, labels=labels)
-# vis_category_lowestLvl = pd.cut(ds_this.vis_from_hydro_lowestLvl, bins=bins, labels=labels)
-# vis_category_lowLvlMean = pd.cut(ds_this.vis_from_hydro_lowLvlMean, bins=bins, labels=labels)
-
-# vis_vategory_lowLvlMean_range = {}
-# for i in range(11, 0, -1):
-#     vis_category_lowLvlMean_i = pd.cut(ds_this[f'vis_from_hydro_lowLvlMean_{i}levels'], bins=bins, labels=labels)
-#     vis_vategory_lowLvlMean_range[f'{i}levels'] = vis_category_lowLvlMean_i
-
-# # Now we can count the frequency of each category for the observations and the model data
-# obs_counts = vis_category_obs.value_counts().sort_index()
-# lowestLvl_counts = vis_category_lowestLvl.value_counts().sort_index()
-# lowLvlMean_counts = vis_category_lowLvlMean.value_counts().sort_index()
-# lowLvlMean_range_counts = {}
-# for i in range(11, 0, -1):
-#     lowLvlMean_range_counts[f'{i}levels'] = vis_vategory_lowLvlMean_range[f'{i}levels'].value_counts().sort_index()
-
-# # Create a dataframe for seaborn
-# df = pd.DataFrame({
-#     'Visibility Category': np.concatenate([obs_counts.index, ]),
-#     'Count': np.concatenate([obs_counts.values,]),
-#     'Dataset': ['Observations']*len(obs_counts) 
-# })
-# # # Create a dataframe for seaborn
-# # df = pd.DataFrame({
-# #     'Visibility Category': np.concatenate([obs_counts.index, lowestLvl_counts.index, lowLvlMean_counts.index]),
-# #     'Count': np.concatenate([obs_counts.values, lowestLvl_counts.values, lowLvlMean_counts.values]),
-# #     'Dataset': ['Observations']*len(obs_counts) + ['Lowest Level']*len(lowestLvl_counts) + ['Low Level Mean']*len(lowLvlMean_counts)
-# # })
-
-# # Add the lowLvlMean_range_counts to the dataframe
-# # for i in range(10, 0, -1):
-# for i in range(1, 12):
-#     df = pd.concat([df, pd.DataFrame({
-#         'Visibility Category': lowLvlMean_range_counts[f'{i}levels'].index,
-#         'Count': lowLvlMean_range_counts[f'{i}levels'].values,
-#         'Dataset': [f'Low Level Mean {i} levels']*len(lowLvlMean_range_counts[f'{i}levels'])
-#     })], ignore_index=True)
-
-# plt.figure(figsize=(10,8))
-# p = sns.barplot(data=df, x='Visibility Category', y='Count', hue='Dataset', palette=cp)
-# plt.ylabel('Frequency')
-# # plt.title('Frequency of visibility categories for observations and model data')
-# plt.legend(loc='upper right', bbox_to_anchor=(1.5, 1))
-
-# # Annotate the percentage on top of the bars only for bars
-# show_percentage = False
-# if show_percentage:
-#     for p in plt.gca().patches:
-#         if p.get_height() > 0: # check bar is larger than 0
-#             height = p.get_height()
-#             total = obs_counts.sum()
-#             percentage = height / total * 100
-#             plt.gca().annotate(f'{percentage:.0f}%', (p.get_x() + p.get_width() / 2., height), ha='center', va='center', xytext=(0, 10), textcoords='offset points', size=9)
-
-# # mark frequency of observations with visibility below 800m with a horizontal line
-# plt.axhline(obs_counts[labels[0]], xmin=0.02, xmax=0.32, color='grey', lw=1, ls='--', alpha=0.6)
-# plt.axhline(obs_counts[labels[1]], xmin=0.35, xmax=0.65, color='grey', lw=1, ls='--', alpha=0.6)
-# plt.axhline(obs_counts[labels[2]], xmin=0.68, xmax=0.98, color='grey', lw=1, ls='--', alpha=0.6)
-
-# # if show_percentage:
-# #     plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange_percentage.png', dpi=300, bbox_inches='tight')
-# # else:
-# #     plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange.png', dpi=300, bbox_inches='tight')
-# plt.gca().patches[0]
 
 
 
@@ -933,14 +633,10 @@ cp
 # First we need to categorize the visibility into the same bins as before
 
 
-
 bins = np.array([0,800,3000,100000])
-# labels = ['<=800m', '800m-2km', '>2km']
 labels = ['vis<=800m', '800m<vis<=3km', 'vis>3km']
 vis_category_obs = pd.cut(ds_obs_1h_this.visas10m_minimum, bins=bins, labels=labels)
 vis_category_obs_harm = pd.cut(ds_obs_1h_this.visas10m_harmonic, bins=bins, labels=labels)
-# vis_category_lowestLvl = pd.cut(ds_this.vis_from_hydro_lowestLvl, bins=bins, labels=labels)
-# vis_category_lowLvlMean = pd.cut(ds_this.vis_from_hydro_lowLvlMean, bins=bins, labels=labels)
 
 vis_vategory_lowLvlMean_range = {}
 for i in range(11, 0, -1):
@@ -950,8 +646,6 @@ for i in range(11, 0, -1):
 # Now we can count the frequency of each category for the observations and the model data
 obs_counts = vis_category_obs.value_counts().sort_index()
 obs_counts_harm = vis_category_obs_harm.value_counts().sort_index()
-# lowestLvl_counts = vis_category_lowestLvl.value_counts().sort_index()
-# lowLvlMean_counts = vis_category_lowLvlMean.value_counts().sort_index()
 lowLvlMean_range_counts = {}
 for i in range(11, 0, -1):
     lowLvlMean_range_counts[f'{i}levels'] = vis_vategory_lowLvlMean_range[f'{i}levels'].value_counts().sort_index()
@@ -976,7 +670,6 @@ for i in range(1, 12):
 plt.figure(figsize=(10,8))
 p = sns.barplot(data=df, x='Visibility Category', y='Count', hue='Dataset', palette=cp)
 plt.ylabel('Frequency')
-# plt.title('Frequency of visibility categories for observations and model data')
 plt.legend(loc='upper right', bbox_to_anchor=(1.5, 1))
 
 # Annotate the percentage on top of the bars only for bars
@@ -1044,10 +737,6 @@ if show_percentage:
             plt.gca().annotate(f'{percentage:.1f}%', (p.get_x() +  p.get_width() / 2., height), ha='center', va='center', xytext=(0, np.sign(p.get_height())*10), textcoords='offset points', size=8)
 
 plt.title('Difference in counts between model and observations')
-# if show_percentage:
-#     plt.savefig(plotdir + '/visibility_category_counts_percentage.png', dpi=300, bbox_inches='tight')
-# else:
-#     plt.savefig(plotdir + '/visibility_category_counts.png', dpi=300, bbox_inches='tight')
 
 
 
@@ -1081,7 +770,6 @@ for i in range(1, n_levels + 1):
     cat_grid[i, :] = np.where(np.isnan(model_cat), -1, model_cat).astype(int)
 
 # Discrete colormap: missing + 3 visibility categories
-# cmap = ListedColormap(['#D9D9D9', '#D62728', '#FFB000', '#2CA02C'])
 cmap = ListedColormap(['#D9D9D9', '#D62728', '#FFB000', "#2C83DB"])
 norm = BoundaryNorm([-1.5, -0.5, 0.5, 1.5, 2.5], cmap.N)
 
@@ -1115,7 +803,6 @@ cbar.ax.set_yticklabels(['missing', '<=800m', '800m-3km', '>3km'])
 cbar.set_label('Visibility category')
 
 plt.tight_layout()
-# plt.savefig(plotdir + '/visibility_category_heatmap_obs_and_levels.png', dpi=300, bbox_inches='tight')
 plt.show()
 
 # %%
@@ -1203,7 +890,6 @@ cbar.ax.set_yticklabels(['missing', '-2', '-1', '0', '+1', '+2'])
 cbar.set_label('Category difference (model - obs)')
 
 plt.tight_layout()
-# plt.savefig(plotdir + '/visibility_category_difference_heatmap_levels_vs_obs.png', dpi=300, bbox_inches='tight')
 plt.show()
 
 # %%
@@ -1237,7 +923,6 @@ for i in range(1, n_levels + 1):
     cat_grid[i, :] = np.where(np.isnan(model_cat), -1, model_cat).astype(int)
 
 # Discrete colormap: missing + 3 visibility categories
-# cmap = ListedColormap(['#D9D9D9', '#D62728', '#FFB000', '#2CA02C'])
 cmap = ListedColormap([ '#D62728', '#FFB000', "#2C83DB"])
 norm = BoundaryNorm([ -0.5, 0.5, 1.5, 2.5], cmap.N)
 
@@ -1282,7 +967,6 @@ ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
 # Visibility categories: 0=<=800m, 1=800m-5km, 2=>5km
-# bins = np.array([0, 800, 3000, np.inf])
 n_levels = 11
 n_time = len(common_time)
 
@@ -1324,7 +1008,6 @@ cmap = ListedColormap([
     '#B2182B',  # +2
 ])
 norm = BoundaryNorm([ -8.5, -1.5, -0.5, 0.5, 1.5, 2.5], cmap.N)
-# norm = BoundaryNorm([-9.5, -8.5, -1.5, -0.5, 0.5, 1.5, 2.5], cmap.N)
 
 
 ax=axs[1]
@@ -1355,7 +1038,7 @@ cbar.ax.set_yticklabels(['missing', '-2', '-1', '0', '+1', '+2'])
 cbar.set_label('Category difference (model - obs)')
 
 plt.tight_layout()
-plt.savefig(plotdir + '/visibility_category_heatmap_lowLvlMeanRanges.pdf', dpi=300, bbox_inches='tight')
+plt.savefig(plotdir + '/visibility_category_heatmap_lowLvlMeanRanges.png', dpi=300, bbox_inches='tight')
 plt.show()
 
 # %%
