@@ -271,7 +271,6 @@ def surface_date(date):
     # Construct tree to find nearest neighbour
     lat, lon = ds.geography.latlons()
     tree = GeoKDTree(lat, lon)
-    tree = GeoKDTree(lat, lon)
     print(f"Constructed tree for {date}")
 
     # Extract nearest neighbour along track
