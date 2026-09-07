@@ -18,6 +18,7 @@ PYTHON_PACKAGES = {
     "requests": "requests",
     "openpyxl": "openpyxl",
     "bottleneck": "bottleneck"
+    # "earthkit": "earthkit-data",    # Only needed for model data retrieval
 }
 
 
