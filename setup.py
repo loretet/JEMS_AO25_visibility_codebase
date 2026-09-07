@@ -16,6 +16,7 @@ PYTHON_PACKAGES = {
     "scikit-learn": "scikit-learn",
     "metar-taf-parser-mivek": "metar-taf-parser-mivek",
     "requests": "requests",
+    "openpyxl": "openpyxl",
 }
 
 
