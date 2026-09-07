@@ -27,7 +27,7 @@ Installs all the required Python packages to make the scripts work.
 - **`vis_process_observations_hourly.py`**:\
     Processes the AO2025 present-weather sensor observations to create the hourly dataset used by `vis_main.py`.
     - Data Download: Downloads the 30-second source NetCDF data from the Bolin Centre database to `obs_data/download/` when `CONFIG['download']` is `True`.
-    - Preprocessing: Produces 1-minute and 10-minute visibility series resampled on round minute cadence for the configured analysis period.
+    - Preprocessing: Optionally produces 1-minute and 10-minute visibility series resampled on round minute / 10-minute cadence for the configured analysis period. Set `CONFIG['preprocess_to_clean_1_min']` to `False` to turn preprocessing off and replicate the paper results.
     - Hourly Processing: Calculates multiple hourly aggregates. The dataset used in the study is `visas10m_minimum`, the minimum 10-minute visibility in a one-hour interval centered on the hour.
     - Output: Writes `obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc` for use by the main analysis pipeline.
     - Configuration: Set `RUN_DIR` and `IMG_DIR` to local directories before execution.
