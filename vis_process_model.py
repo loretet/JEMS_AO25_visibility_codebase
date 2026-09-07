@@ -18,6 +18,10 @@ plt.rcParams['figure.dpi'] = 300
 RUN_DIR="/home/nelc/Projects/visibility_study"
 IMG_DIR="/home/nelc/Projects/visibility_study/Figures"
 CONFIG = {
+    'visibility': {
+        'bins': np.array([0,800,3000,100000]),
+        'bin_labels': ['vis<=800m', '800m<vis<=3km', 'vis>3km'],
+    },
     'paths': {
         'model_in': f'{RUN_DIR}/model_data/ifs_oper_oden_20250812_20250915_day1p5_12z.nc',
         'model_out': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day1p5_new_visibility_diagnostic_v3.nc',
@@ -204,8 +208,8 @@ cp
 # Categorize observations and model diagnostics using the same visibility bins.
 
 
-bins = np.array([0,800,3000,100000])
-labels = ['vis<=800m', '800m<vis<=3km', 'vis>3km']
+bins = CONFIG['visibility']['bins']
+labels = CONFIG['visibility']['bin_labels']
 vis_category_obs = pd.cut(ds_obs_1h_this.visas10m_minimum, bins=bins, labels=labels)
 vis_category_obs_harm = pd.cut(ds_obs_1h_this.visas10m_harmonic, bins=bins, labels=labels)
 
@@ -320,7 +324,7 @@ ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
 # Visibility bins/categories
-bins = np.array([0, 800, 3000, np.inf])
+bins = CONFIG['visibility']['bins']
 
 # Row 0 contains observations; rows 1..11 contain the low-level configurations.
 n_levels = 11
@@ -385,7 +389,7 @@ ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
 # Visibility categories: 0=<=800m, 1=800m-5km, 2=>5km
-bins = np.array([0, 800, 5000, np.inf])
+bins = CONFIG['visibility']['bins']
 n_levels = 11
 n_time = len(common_time)
 
@@ -471,7 +475,7 @@ ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
 # Visibility bins/categories
-bins = np.array([0, 800, 3000, np.inf])
+bins = CONFIG['visibility']['bins']
 
 # Row 0 contains observations; rows 1..11 contain the low-level configurations.
 n_levels = 11
@@ -607,6 +611,5 @@ plt.tight_layout()
 plt.savefig(plotdir + '/visibility_category_heatmap_lowLvlMeanRanges.png', dpi=300, bbox_inches='tight')
 plt.show()
 
-# %%
 
 
