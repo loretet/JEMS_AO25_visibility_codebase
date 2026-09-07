@@ -1129,13 +1129,13 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
         reordered_periods = [period_names[-1]]
         panel_labels = [['a', 'b']]
 
-    data_sources = [reordered_high, reordered_low]
+    data_sources = [reordered_low, reordered_high]
 
     legend_elements = []
     for i, p_name in enumerate(reordered_periods):
         for j in range(2):
             ax = plot_axs[i, j]
-            is_high_thresh_col = (j == 0)
+            is_high_thresh_col = (j == 1)
             
             results = data_sources[j][i] 
             splits = results['splits']
@@ -1249,7 +1249,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
         legend_elements.extend([
                     Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', label='Full Window Metric', markersize=10),
                 ])
-    plot_axs[0, 0].legend(handles=legend_elements, frameon=True, loc='lower right', prop={'size': 8}, ncols=4)
+    plot_axs[0, 0].legend(handles=legend_elements, frameon=True, loc='upper right', prop={'size': 8}, ncols=4)
 
     for i in range(n_rows):
         fig.colorbar(contour_mappable, cax=cbar_axs[i]).set_label('CSI')
