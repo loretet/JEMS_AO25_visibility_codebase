@@ -17,6 +17,7 @@ PYTHON_PACKAGES = {
     "metar-taf-parser-mivek": "metar-taf-parser-mivek",
     "requests": "requests",
     "openpyxl": "openpyxl",
+    "bottleneck": "bottleneck"
 }
 
 

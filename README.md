@@ -33,6 +33,14 @@ Installs all the required Python packages to make the scripts work.
     - Configuration: Set `RUN_DIR` and `IMG_DIR` to local directories before execution.
     - Data Reference: Brooks, I. and Schulte, L. (2026). *Visibility data from a present weather sensor on the 7th deck of icebreaker Oden, expedition Canada-Sweden Arctic Ocean, 2025*, dataset version 1, Bolin Centre Database. https://doi.org/10.17043/oden-ao-2025-present-weather-1
 
+- **`vis_create_persistence_baseline.py`**:\
+    Creates persistence forecasts from the processed hourly visibility observations. The persistence baseline provides a reference forecast for evaluating the added value of the forecaster's TAFs and the NWP forecasts.
+    - Persistence Reference: Uses the observation at 06:00 UTC as the forecast value for the subsequent forecast period, carrying it forward until the next 06:00 UTC observation.
+    - Forecast Variants: Creates persistence series for `10m_minimum`, `01m_harmonic`, `10m_harmonic`, `01m_mean`, and `10m_mean` visibility aggregates.
+    - Input: Reads `obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc`.
+    - Output: Writes `obs_data/AO2025_20250812-20250915_persistence_forecast_v3.nc`, containing the five `persistence_*` variables and metadata describing each forecast.
+    - Configuration: Set `RUN_DIR` to local directories before execution. The input and output paths are defined in `CONFIG['paths']`.
+
 ###  Work in progress.
 
 **To do**:
