@@ -17,7 +17,8 @@ PYTHON_PACKAGES = {
     "metar-taf-parser-mivek": "metar-taf-parser-mivek",
     "requests": "requests",
     "openpyxl": "openpyxl",
-    "bottleneck": "bottleneck"
+    "bottleneck": "bottleneck",
+    # "earthkit": "earthkit-data",    # Only needed for model data retrieval
 }
 
 
