@@ -82,7 +82,7 @@ ds['pres'] = (('time', 'level'), p_full)
 ds.pres.attrs['units'] = 'Pa'
 ds.pres.attrs['long_name'] = 'Pressure'
 
-ds['pres_half'] = (('step', 'halflevel'), p_half)
+ds['pres_half'] = (('time', 'halflevel'), p_half)
 ds.pres_half.attrs['units'] = 'Pa'
 ds.pres_half.attrs['long_name'] = 'Pressure'
 
