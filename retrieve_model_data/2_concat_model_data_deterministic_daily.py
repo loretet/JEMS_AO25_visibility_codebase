@@ -4,13 +4,9 @@ import os
 import xarray as xr
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.path as mpath
 
 import pandas as pd
 import seaborn as sns
-import cartopy
-
-import cartopy.crs as ccrs
 
 
 # %%

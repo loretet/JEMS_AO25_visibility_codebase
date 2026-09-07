@@ -3,14 +3,8 @@ import os
 
 import xarray as xr
 import numpy as np
-import matplotlib.pyplot as plt
-import matplotlib.path as mpath
 
 import pandas as pd
-import seaborn as sns
-import cartopy
-
-import cartopy.crs as ccrs
 
 
 # %%
@@ -20,8 +14,6 @@ CONFIG = {
     "outpath": f"/perm/nelc/ao2025/ifs/ens",
 }
 
-# %%
-model_level_file = CONFIG['model_level_file']
 
 # %%
 data_path = CONFIG["outpath_point_daily"]
