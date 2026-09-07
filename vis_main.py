@@ -32,7 +32,7 @@ plt.rcParams.update({
 # All parameters, paths, and metadata governing the analysis.
 
 RUN_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study"
-IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/Figures/"
+IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/figures_new_obs_pp_8lvls_new_lead_times_new_lowLvlMean/"
 CONFIG = {
     'fog_thresh': 0.8,
     'higher_than_fog_thresh': False,
@@ -42,10 +42,10 @@ CONFIG = {
     'time_res': 'h',
     'paths': {
         'taf': f'{RUN_DIR}/AO25_TAFs.xlsx',
-        'obs': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc',
-        'ens': f'{RUN_DIR}/model_data/ifs_ens_oden_2025-08-11_2025-09-15_vis_day2.nc'
+        'obs': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin2.nc',
+        'ens': f'{RUN_DIR}/model_data/ifs_ens_oden_20250812_20250915_day1p5_12z.nc'
     },
-    'obs_var': 'visas_10min'
+    'obs_var': 'visas10m_minimum'  # visas10m_harmonic fairer for model eval. but less user-oriented
 }
 
 PERIODS = [
@@ -57,19 +57,19 @@ PERIODS = [
 
 # The registry defines HOW data is loaded and evaluated. 
 # Types: 'det' (deterministic), 'pers' (persistence), 'ens_prob' (ensemble probability)
-LOWLVLMEAN_LVLS = 7
+LOWLVLMEAN_LVLS = 8
 MODEL_REGISTRY = {
     'IFS': {
-        'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day2_new_visibility_diagnostic_v1.nc',
+        'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250812_20250915_day1p5_12z.nc',
         'type': 'det', 'var': 'vis', 'color': 'blue'
     },
     'LowLvlMean': {
-        'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day2_new_visibility_diagnostic_v2.nc',
+        'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day1p5_new_visibility_diagnostic_v3.nc',
         'type': 'det', 'var': f'vis_from_hydro_lowLvlMean_{LOWLVLMEAN_LVLS}levels', 'color': 'tab:blue'
     },
     'Persist_10min': {
-        'path': f'{RUN_DIR}/model_data/AO2025_20250812-20250915_persistence_forecast_v2.nc',
-        'type': 'pers', 'var': 'persistence10m_minimum', 'color': 'black'
+        'path': f'{RUN_DIR}/model_data/AO2025_20250812-20250915_persistence_forecast_v3.nc',
+        'type': 'pers', 'var': 'persistence_10m_minimum', 'color': 'black'
     },
     'Ens_P20':    {'type': 'ens_prob', 'thresh': 0.20, 'color': 'darkgreen'},
     'Ens_Median':    {'type': 'ens_prob', 'thresh': 0.50, 'color': 'tab:green'},
@@ -125,8 +125,8 @@ prob_fog = None
 if any(meta['type'].startswith('ens') for meta in MODEL_REGISTRY.values()):
     with xr.open_dataset(CONFIG['paths']['ens'], decode_timedelta=True) as ds_ens:
         ens_aligned = ds_ens.vis.clip(min=0, max=10000) * 1e-3
-        prob_fog = (ens_aligned > CONFIG['fog_thresh']).mean(dim='number') if CONFIG['higher_than_fog_thresh'] else \
-                   (ens_aligned <= CONFIG['fog_thresh']).mean(dim='number')
+        prob_fog = (ens_aligned > CONFIG['fog_thresh']).mean(dim='member') if CONFIG['higher_than_fog_thresh'] else \
+                   (ens_aligned <= CONFIG['fog_thresh']).mean(dim='member')
         prob_fog = prob_fog.to_series().reindex(time_vec)
 
 for name, meta in MODEL_REGISTRY.items():
@@ -324,26 +324,26 @@ constant_high_value = 10.0
 seeps_model_data = model_data.copy()
 
 # Also create a "perfect" forecast by copying the observations
-seeps_model_data["Perfect"] = taf_eval["obs_vis"].copy()
-seeps_model_data.update(
-    {
-        "Always_700m": pd.Series(
-            constant_low_value,
-            index=time_vec,
-            dtype=float,
-        ),
-        "Always_Mid": pd.Series(
-            constant_mid_value,
-            index=time_vec,
-            dtype=float,
-        ),
-        "Always_10000m": pd.Series(
-            constant_high_value,
-            index=time_vec,
-            dtype=float,
-        ),
-    }
-)
+# seeps_model_data["Perfect"] = taf_eval["obs_vis"].copy()
+# seeps_model_data.update(
+#     {
+#         "Always_700m": pd.Series(
+#             constant_low_value,
+#             index=time_vec,
+#             dtype=float,
+#         ),
+#         "Always_Mid": pd.Series(
+#             constant_mid_value,
+#             index=time_vec,
+#             dtype=float,
+#         ),
+#         "Always_10000m": pd.Series(
+#             constant_high_value,
+#             index=time_vec,
+#             dtype=float,
+#         ),
+#     }
+# )
 
 
 # Define ONE observational climatology for the scoring matrix.
@@ -452,13 +452,13 @@ print(seeps_n_table.to_string(float_format="%.0f"))
 
 SEEPS_MODEL_STYLE = MODEL_STYLE.copy()
 
-SEEPS_MODEL_STYLE.update(
-    {
-        "Always_700m": "0.35",
-        "Always_Mid": "0.55",
-        "Always_10000m": "0.75",
-    }
-)
+# SEEPS_MODEL_STYLE.update(
+#     {
+#         "Always_700m": "0.35",
+#         "Always_Mid": "0.55",
+#         "Always_10000m": "0.75",
+#     }
+# )
 
 fig_seeps, ax_seeps = vf.plot_seeps_skill(
     skill_table=seeps_skill_table,
