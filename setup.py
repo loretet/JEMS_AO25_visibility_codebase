@@ -18,6 +18,8 @@ PYTHON_PACKAGES = {
     "requests": "requests",
     "openpyxl": "openpyxl",
     "bottleneck": "bottleneck",
+    "rioxarray": "rioxarray",
+    "cartopy": "cartopy",
     # "earthkit": "earthkit-data",    # Only needed for model data retrieval
 }
 

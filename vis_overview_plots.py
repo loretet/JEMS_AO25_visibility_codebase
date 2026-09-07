@@ -5,9 +5,16 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import matplotlib.dates as mdates
+import matplotlib.path as mpath
+
 import pandas as pd
 import seaborn as sns
 
+# Plot sea-ice and track
+import rioxarray
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
+import cartopy
 
 # %%
 sns.set_context("paper", font_scale=1.2)
@@ -24,10 +31,10 @@ CONFIG = {
     'start_date': '2025-08-12 00:00',
     'end_date': '2025-09-16 00:00',
     'paths': {
-        # 'taf': f'{RUN_DIR}/AO25_visibility_analysis/AO25_TAFs.xlsx',
         'obs': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc',
         'icestations': f'{RUN_DIR}/AO25_visibility_analysis/AO25_Icestations_red.xlsx',
-        # 'ens': f'{RUN_DIR}/model_data/ifs_ens_oden_2025-08-11_2025-09-15_vis_day2.nc'
+        'sea_ice': f'{RUN_DIR}/obs_data/asi-AMSR2-n6250-20250816-v5.4.nc',
+        'ship_track': f'{RUN_DIR}/AO25_visibility_analysis/retrieve_model_data/AO2025_ship_position_hourly.csv',
     },
     'obs_var': 'visas10m_minimum'
 }
@@ -44,6 +51,10 @@ PERIODS = [
 sdate = CONFIG['start_date']
 edate = CONFIG['end_date']
 
+#%%
+plotdir = IMG_DIR + '/timeseries/'
+# Make sure the plot directory exists
+os.makedirs(plotdir, exist_ok=True)
 
 # %%
 # Read Obs
@@ -87,15 +98,6 @@ def set_nice_dayly_weekly_ticks(ax):
     ax.grid(which='major', alpha=1)
     return 0
 
-
-# %%
-
-PERIODS = [
-    ('2025-08-12 00:00', '2025-08-16 12:00', 'Period 1'),
-    ('2025-08-16 13:00', '2025-09-03 00:00', 'Period 2'),
-    ('2025-09-03 01:00', '2025-09-16 00:00', 'Period 3'),
-    (sdate, edate, 'Entire Cruise')
-]
 
 
 # %%
@@ -199,10 +201,94 @@ for i, chunk in enumerate(time_chunks):
 
 
 
-plotdir = IMG_DIR + '/timeseries/'
-# Make sure the plot directory exists
-os.makedirs(plotdir, exist_ok=True)
+
 plot_name = f'visibility_timeseries_flightwindows.png'
 print(f'Saving plot to: {plotdir}{plot_name}')
 plt.savefig(f'{plotdir}{plot_name}', dpi=300, bbox_inches='tight')
+# %%
+
+
+
+
+# Create figure and axes
+fig = plt.figure(figsize=(13, 10))
+ax = plt.axes(projection=ccrs.NorthPolarStereo(central_longitude=0))
+
+# Add basic map features (requires online data)
+ax.add_feature(cfeature.COASTLINE)
+
+
+# Add gridlines
+gl = ax.gridlines(crs=ccrs.PlateCarree(), draw_labels=True,
+                  linewidth=0.5, color='gray', alpha=0.5, linestyle='dashed')
+gl.xformatter = cartopy.mpl.gridliner.LONGITUDE_FORMATTER
+gl.yformatter = cartopy.mpl.gridliner.LATITUDE_FORMATTER
+gl.top_labels = False
+gl.right_labels = False
+
+# This is necessary to prevent ax to collapse
+ax.set_title("", y=1.0)    # explicit y sets _autotitlepos = False
+
+# Set extent
+ax.set_extent([-180, 180, 76, 90], crs=ccrs.PlateCarree())
+
+# Plot sea-ice concentration
+def read_sic(file):
+    ds_sic = xr.open_dataset(file)
+
+    ds_sic_rio = ds_sic.rio.write_crs('EPSG:3413')
+    ds_sic_latlon = ds_sic_rio.rio.reproject('EPSG:4326')
+    return ds_sic_latlon
+
+ds_ice = read_sic(CONFIG['paths']['sea_ice'])
+
+
+p_path = ax.pcolormesh(ds_ice.x, ds_ice.y, ds_ice.z, transform=ccrs.PlateCarree(), cmap='Blues_r', vmin=0, vmax=100, zorder=0)
+
+plt.colorbar(p_path, label='AMSR2 Sea Ice Concentration, 2025-08-16 [%]')
+
+# Plot Shiptrack
+df_ship = pd.read_csv(CONFIG['paths']['ship_track'])
+
+df_ship['time'] = pd.to_datetime(df_ship['time'])
+df_ship = df_ship.set_index('time')
+ds_ship = df_ship.to_xarray()
+p = ax.scatter(ds_ship.lon, ds_ship.lat, transform=ccrs.PlateCarree(), 
+           color='k', marker='.', s=2, alpha=1, zorder=1)
+
+# Annotate day of month at ship position
+for day in pd.date_range("2025-08-12", "2025-09-15", freq='D'):
+    day_start = day.strftime('%Y-%m-%d 00:00')
+    if day in ds_ship.time:
+        # offset_lon = -8 if day<=pd.to_datetime("2025-08-28") else 4
+        if day==pd.to_datetime("2025-08-22"):
+            print(day)
+            offset_right = 40
+        else:
+            offset_right = -10 if day<=pd.to_datetime("2025-08-28") else 40
+        color = sns.color_palette()[1] if day<=pd.to_datetime("2025-08-28") else sns.color_palette()[2]
+
+        lon, lat = ds_ship.sel(time=day).lon.data, ds_ship.sel(time=day).lat.data
+        p = ax.scatter(lon, lat, transform=ccrs.PlateCarree(), 
+            color=color, marker='.', s=30, alpha=1, zorder=1)
+        
+        ax.annotate(day.strftime('%d.%m'),
+            xy=(lon, lat), xycoords=ccrs.PlateCarree()._as_mpl_transform(ax),
+            xytext=(offset_right, 0), textcoords="offset points",   # <- move 30 pts left
+            ha="right", va="center",
+            fontsize=12, color=color)
+
+
+# --- Make circular boundary ---
+theta = np.linspace(0, 2*np.pi, 100)
+center, radius = [0.5, 0.5], 0.5  # in axes coordinates (0–1)
+verts = np.vstack([np.sin(theta), np.cos(theta)]).T
+circle = mpath.Path(verts * radius + center)
+ax.set_boundary(circle, transform=ax.transAxes)
+
+
+fname = f'shiptrack_daily_annotations_ice.png'
+
+plt.savefig(plotdir+fname, bbox_inches='tight')
+plt.show()
 # %%
