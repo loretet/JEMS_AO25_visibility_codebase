@@ -16,7 +16,17 @@ import xarray as xr
 import pandas as pd
 import matplotlib.pyplot as plt
 import os
-plt.rcParams['figure.dpi'] = 300
+plt.rcParams.update({
+    'font.family': 'sans-serif',
+    'font.size': 8,              # Base font size
+    'axes.titlesize': 9,         # Subplot title
+    'axes.labelsize': 8,         # Axis labels (X and Y)
+    'xtick.labelsize': 7,        # X-axis tick labels
+    'ytick.labelsize': 7,        # Y-axis tick labels
+    'legend.fontsize': 7,        # Legend text
+    'figure.titlesize': 10,      # Figure suptitle
+    'figure.dpi': 300,           # Figure DPI
+})
 
 #%% 1. CONFIGURATION AND REGISTRY
 # All parameters, paths, and metadata governing the analysis.

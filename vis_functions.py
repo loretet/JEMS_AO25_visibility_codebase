@@ -769,7 +769,7 @@ def plot_vis_summary(df, series_dict, fog_thresh, start_date=None, end_date=None
         ax.fill_between(plot_df.index, 0, 1, where=~plot_df['is_valid'], 
                         color='yellow', alpha=0.1, transform=ax.get_xaxis_transform(), label='No TAF')
 
-    ax.legend(loc='lower right', frameon=True, fontsize='small', ncol=2)
+    ax.legend(loc='lower right', frameon=True, ncol=2)
     plt.tight_layout()
     return fig, ax
 
@@ -877,8 +877,8 @@ def plot_talagrand_histogram(ens_data, obs_data):
     # The "ideal" line for a  calibrated ensemble
     ax.axhline(1 / (n_members + 1), color='red', linestyle='--', lw=2, label='Uniform distribution')
     
-    ax.set_xlabel('Rank (No. of members with visibility < observed)', fontsize=12)
-    ax.set_ylabel('Relative Frequency', fontsize=12)
+    ax.set_xlabel('Rank (No. of members with visibility < observed)')
+    ax.set_ylabel('Relative Frequency')
     # ax.set_title(f'Talagrand Diagram (Rank Histogram)\nN = {n_members} members', fontweight='bold')
     ax.set_xticks(range(0, n_members + 1, max(1, n_members // 10)))
     ax.legend(frameon=True)
@@ -1227,7 +1227,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
             ax.set_title(f"{p_name}{col_suffix}", pad=20, fontweight='bold' if i == 0 else 'normal')
             
             p_letter = panel_labels[i][j]
-            ax.text(0.05, 0.95, f"{p_letter})", transform=ax.transAxes, fontsize=14, fontweight='bold', 
+            ax.text(0.05, 0.95, f"{p_letter})", transform=ax.transAxes, fontweight='bold', 
                     va='top', bbox=dict(boxstyle="square,pad=0.3", facecolor="white", alpha=1))
             
             ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.02)
@@ -1235,9 +1235,9 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
 
     # Dynamic label placement
     for j in range(2):
-        plot_axs[-1, j].set_xlabel('Success Ratio (1 - FAR)', fontsize=13)
+        plot_axs[-1, j].set_xlabel('Success Ratio (1 - FAR)')
     for i in range(n_rows):
-        plot_axs[i, 0].set_ylabel('Probability of Detection (POD)', fontsize=13)
+        plot_axs[i, 0].set_ylabel('Probability of Detection (POD)')
 
     if plot_halves:
         legend_elements.extend([
@@ -1252,7 +1252,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
     plot_axs[0, 0].legend(handles=legend_elements, frameon=True, loc='lower right', prop={'size': 8}, ncols=4)
 
     for i in range(n_rows):
-        fig.colorbar(contour_mappable, cax=cbar_axs[i]).set_label('CSI', fontsize=10)
+        fig.colorbar(contour_mappable, cax=cbar_axs[i]).set_label('CSI')
     
     plt.tight_layout()
     return fig, plot_axs
