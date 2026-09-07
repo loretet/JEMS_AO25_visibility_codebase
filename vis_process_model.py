@@ -765,7 +765,7 @@ ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
 # %%
 # cp = sns.color_palette("viridis", n_colors=13)
-cp = sns.color_palette("hls", n_colors=13)
+cp = sns.color_palette("hls", n_colors=11)
 cp.reverse()
 cp.append('lightgrey')
 cp.append('grey')
