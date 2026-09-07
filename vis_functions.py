@@ -830,8 +830,8 @@ def plot_talagrand_histogram(ens_data, obs_data):
     Parameters
     ----------
     ens_data : xarray.DataArray
-        Ensemble visibility data with dimensions (time, number).
-        Each 'number' represents an individual ensemble member.
+        Ensemble visibility data with dimensions (time, member).
+        Each 'member' represents an individual ensemble member.
     obs_data : pd.Series
         Observed visibility time series (km), indexed by datetime.
 
@@ -862,12 +862,12 @@ def plot_talagrand_histogram(ens_data, obs_data):
     obs_subset = obs_data.loc[common_time].values  # Convert to numpy for broadcasting
 
     # 3. Vectorized Rank Calculation
-    # Compare the observation (time, 1) to the ensemble (time, number)
-    # Sum across the 'number' dimension yields the rank for each time step
-    ranks = (ens_subset < obs_subset[:, np.newaxis]).sum(dim='number').values
+    # Compare the observation (time, 1) to the ensemble (time, member)
+    # Sum across the 'member' dimension yields the rank for each time step
+    ranks = (ens_subset < obs_subset[:, np.newaxis]).sum(dim='member').values
 
     # 4. Plotting
-    n_members = len(ens_data.number)
+    n_members = len(ens_data.member)
     fig, ax = plt.subplots(figsize=(8, 5))
     
     # Bins for each possible rank (0 to n_members)
@@ -1106,15 +1106,15 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
 
     # Inset axis configurations mapped to row indices
     inset_configs_high = {
-        0: {'bounds': [0.08, 0.18, 0.50, 0.56], 'xlim': [0.79, 1.0], 'ylim': [0.837, 1.01]},
-        1: {'bounds': [0.08, 0.15, 0.70, 0.30], 'xlim': [0.38, 0.64], 'ylim': [0.84, 1.02]},
+        0: {'bounds': [0.08, 0.18, 0.50, 0.56], 'xlim': [0.79, 1.0], 'ylim': [0.80, 1.01]},
+        1: {'bounds': [0.08, 0.10, 0.70, 0.30], 'xlim': [0.38, 0.64], 'ylim': [0.84, 1.02]},
         2: {'bounds': [0.08, 0.15, 0.45, 0.62], 'xlim': [0.85, 1.01], 'ylim': [0.7, 1.02]},
-        3: {'bounds': [0.08, 0.15, 0.35, 0.46], 'xlim': [0.85, 1.01], 'ylim': [0.93, 1.005]}
+        3: {'bounds': [0.08, 0.15, 0.35, 0.46], 'xlim': [0.75, 1.01], 'ylim': [0.93, 1.005]}
     }
 
     inset_configs_low = {
         0: {'bounds': None,                     'xlim': [0,0],         'ylim': [0,0]},
-        1: {'bounds': [0.08, 0.15, 0.30, 0.70], 'xlim': [0.80,  1.02],  'ylim': [0.23, 0.75]},
+        1: {'bounds': [0.08, 0.15, 0.30, 0.70], 'xlim': [0.82,  1.02],  'ylim': [0.23, 0.75]},
         2: {'bounds': [0.50, 0.20, 0.30, 0.70], 'xlim': [-0.015, 0.235],   'ylim': [-0.015, 0.46]},
         3: {'bounds': None,                     'xlim': [0,0],         'ylim': [0,0]}
     }
@@ -1498,8 +1498,8 @@ def get_text_marker(text, size=20):
 #     Parameters
 #     ----------
 #     ens_xr : xarray.DataArray
-#         Ensemble visibility data with dimensions (time, number).
-#         Each 'number' represents an individual ensemble member.
+#         Ensemble visibility data with dimensions (time, member).
+#         Each 'member' represents an individual ensemble member.
 #     obs_series : pd.Series
 #         Observed visibility time series (km), indexed by datetime.
 #     start_t : str or pd.Timestamp
@@ -1524,8 +1524,8 @@ def get_text_marker(text, size=20):
 #     fig, ax = plt.subplots(figsize=(12, 6))
     
 #     # Plot individual members (Thin and Transparent)
-#     for i in window_ens.number.values:
-#         ax.plot(window_ens.time, window_ens.sel(number=i), 
+#     for i in window_ens.member.values:
+#         ax.plot(window_ens.time, window_ens.sel(member=i), 
 #                 color='gray', alpha=0.5, lw=0.5, zorder=1)
     
 #     # obs
@@ -1533,7 +1533,7 @@ def get_text_marker(text, size=20):
 #             color='red', label='Observations', zorder=3)
 
 #     # ens mediam
-#     ax.plot(window_ens.time, window_ens.median(dim='number'), 
+#     ax.plot(window_ens.time, window_ens.median(dim='member'), 
 #             color='k',  label='Ensemble Median', zorder=2, lw=0.8)
     
 #     # fog threshold
