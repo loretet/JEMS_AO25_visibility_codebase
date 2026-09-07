@@ -40,6 +40,22 @@ Installs all the required Python packages to make the scripts work.
     - Input: Reads `obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc`.
     - Output: Writes `obs_data/AO2025_20250812-20250915_persistence_forecast_v3.nc`, containing the five `persistence_*` variables and metadata describing each forecast.
     - Configuration: Set `RUN_DIR` to local directories before execution. The input and output paths are defined in `CONFIG['paths']`.
+    
+- **`retrieve_model_data/`**:\
+    Retrieves ECMWF IFS deterministic and ensemble forecasts for the AO2025 ship track and prepares point data for the analysis.
+    - Deterministic Retrieval: `1_retrieve_model_data_deterministic.py` requests day 1.5 (T+12 to T+36) forecasts from the 12Z operational run, including surface visibility and model-level temperature, humidity, cloud, rain, and snow fields.
+    - Ensemble Retrieval: `3_retrieve_model_data_ens.py` requests the corresponding ensemble surface visibility forecasts for members 1--50.
+    - Track Extraction: For each valid hour, extracts the nearest model grid point to the ship position and saves daily NetCDF files (included in the retrieval scripts).
+    - Concatenation: `2_concat_model_data_deterministic_daily.py` and `4_concat_model_data_ens_daily.py` combine the daily files into continuous deterministic and ensemble datasets.
+    - Configuration: Set the ship-track path and local output directories in the retrieval scripts. The retrieval scripts use `earthkit` to access ECMWF MARS and require access to the relevant ECMWF data service.
+
+- **`vis_process_model.py`**:\
+    Processes the retrieved deterministic IFS dataset and derives visibility diagnostics from the lowest model levels.
+    - Input: Reads the combined model dataset and the hourly observation dataset from the paths in `CONFIG['paths']`.
+    - Extinction Calculation: Computes air density at the lowest model level and estimates extinction contributions from cloud liquid water, cloud ice, rain, and snow using the parameterizations in `utils.py`.
+    - Visibility Diagnostics: Converts hydrometeor extinction to visibility for one through eleven lowest-level mean configurations, and compares the resulting categories with the observations.
+    - Output: Writes the original model visibility and derived `vis_from_hydro_lowLvlMean_*levels` variables to the configured NetCDF output file and saves diagnostic figures to `Figures/model_processing/`.
+    - Configuration: Set `RUN_DIR`, `IMG_DIR`, and the input/output paths before execution.
 
 ###  Work in progress.
 
