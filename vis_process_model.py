@@ -14,9 +14,6 @@ plt.rcParams['figure.dpi'] = 300
 RUN_DIR="/home/nelc/Projects/visibility_study"
 IMG_DIR="/home/nelc/Projects/visibility_study/Figures"
 CONFIG = {
-    'fog_thresh': 0.8,
-    'start_date': '2025-08-12 00:00',
-    'end_date': '2025-09-16 00:00',
     'paths': {
         'model_in': f'{RUN_DIR}/model_data/ifs_oper_oden_20250812_20250915_day1p5_12z.nc',
         'model_out': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day1p5_new_visibility_diagnostic_v3.nc',
