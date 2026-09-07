@@ -242,16 +242,18 @@ print("=" * 67)
 os.makedirs(IMG_DIR, exist_ok=True)
 # Dispatch processed dual structures directly to the matrix plotting function.
 # Generate the 4x2 or 1x2 matrix oplot showing High Visibility (Col 0) and Low Visibility (Col 1)
+ALL_PERIODS = False
 fig, axs = vf.plot_multi_period_performance_matrix(
     results_high=matrix_results['high'],
     results_low=matrix_results['low'],
     period_names=[d[2] for d in PERIODS],
     model_style_map=MODEL_STYLE,
-    all_periods=True,
+    all_periods=ALL_PERIODS,
     insets=True,
     plot_halves=True
 )
-fig.savefig(os.path.join(IMG_DIR, "performance_matrix.pdf"), dpi=300, bbox_inches="tight")
+fig.savefig(os.path.join(IMG_DIR, "performance_matrix.pdf" if ALL_PERIODS else "performance_matrix_redux.pdf"), 
+            dpi=300, bbox_inches="tight")
 
 
 # 2. Metrics summary (example for entire period [3], considering both halves )
