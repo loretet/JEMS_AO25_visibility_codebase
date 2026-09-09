@@ -242,35 +242,35 @@ print("=" * 67)
 os.makedirs(IMG_DIR, exist_ok=True)
 # Dispatch processed dual structures directly to the matrix plotting function.
 # Generate the 4x2 or 1x2 matrix oplot showing High Visibility (Col 0) and Low Visibility (Col 1)
-ALL_PERIODS = False
-fig, axs = vf.plot_multi_period_performance_matrix(
-    results_high=matrix_results['high'],
-    results_low=matrix_results['low'],
-    period_names=[d[2] for d in PERIODS],
-    model_style_map=MODEL_STYLE,
-    all_periods=ALL_PERIODS,
-    insets=True,
-    plot_halves=True
-)
-fig.savefig(os.path.join(IMG_DIR, "performance_matrix.pdf" if ALL_PERIODS else "performance_matrix_redux.pdf"), 
-            dpi=300, bbox_inches="tight")
+for f,flag in enumerate([True, False]):
+    fig, axs = vf.plot_multi_period_performance_matrix(
+        results_high=matrix_results['high'],
+        results_low=matrix_results['low'],
+        period_names=[d[2] for d in PERIODS],
+        model_style_map=MODEL_STYLE,
+        all_periods=flag,
+        insets=True,
+        plot_halves=True
+    )
+    [fig.savefig(os.path.join(IMG_DIR, f"performance_matrix{["","_redux"][f]}.{format}"),
+                dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 
 
 # 2. Metrics summary (example for entire period [3], considering both halves )
 fig1, fig2 = vf.plot_metrics_summary(matrix_results["high"][2]["splits"]["Full"])
 fig1.suptitle("Windows of opportunity"); fig2.suptitle("Windows of opportunity")
-fig1.savefig(os.path.join(IMG_DIR, "metrics_summary_high_1.pdf"), dpi=300, bbox_inches="tight")
-fig2.savefig(os.path.join(IMG_DIR, "metrics_summary_high_2.pdf"), dpi=300, bbox_inches="tight")
+[fig1.savefig(os.path.join(IMG_DIR, f"metrics_summary_high_1.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
+[fig2.savefig(os.path.join(IMG_DIR, f"metrics_summary_high_2.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 fig1, fig2 = vf.plot_metrics_summary(matrix_results["low"][2]["splits"]["Full"])
 fig1.suptitle("Low visibility events"); fig2.suptitle("Low visibility events")
-fig1.savefig(os.path.join(IMG_DIR, "metrics_summary_low_1.pdf"), dpi=300, bbox_inches="tight")
-fig2.savefig(os.path.join(IMG_DIR, "metrics_summary_low_2.pdf"), dpi=300, bbox_inches="tight")
+[fig1.savefig(os.path.join(IMG_DIR, f"metrics_summary_low_1.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
+[fig2.savefig(os.path.join(IMG_DIR, f"metrics_summary_low_2.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 
 # 3. Ensemble diagnostics
 fig,ax = vf.plot_reliability_diagram(prob_fog, taf_eval['obs_event'], n_bins=20)
-fig.savefig(os.path.join(IMG_DIR, "reliab_diag.pdf"), dpi=300, bbox_inches="tight")
+[fig.savefig(os.path.join(IMG_DIR, f"reliab_diag.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 fig,ax = vf.plot_talagrand_histogram(ens_aligned, taf_eval['obs_vis'])
-fig.savefig(os.path.join(IMG_DIR, "talagrand.pdf"), dpi=300, bbox_inches="tight")
+[fig.savefig(os.path.join(IMG_DIR, f"talagrand.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 
 # 4. Flexible Visibility Summary Meteogram 
 # Programmatically parse only continuous/physical time series from the pipeline
@@ -300,7 +300,7 @@ fig_met, ax_met = vf.plot_vis_summary(
     end_date='2025-09-15'
 )
 ax_met.set_title("Log-Scale Visibility Time Series Comparison (Sub-Window Test)", fontweight='bold')
-fig_met.savefig(os.path.join(IMG_DIR, "visibility_summary.pdf"), dpi=300, bbox_inches="tight")
+[fig_met.savefig(os.path.join(IMG_DIR, f"visibility_summary.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 
 
 #%% 5. SEEPS Computation and calculation
@@ -471,6 +471,6 @@ fig_seeps, ax_seeps = vf.plot_seeps_skill(
 )
 # Cut axis for visualization purposes
 ax_seeps.set_ylim(top=1.,bottom=-0.4)
-fig_seeps.savefig(os.path.join(IMG_DIR, "seeps.pdf"), dpi=300, bbox_inches="tight")
+[fig_seeps.savefig(os.path.join(IMG_DIR, f"seeps.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 
 #%%
