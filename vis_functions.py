@@ -114,13 +114,18 @@ def df_TAF_gen(taf_table, time_vec, debug):
             # Set validity mask
             df.loc[taf_start:taf_end, 'is_valid'] = True
 
-            # Split TAF validity window
+           # Calculate duration in discrete hours or integer offset
             taf_duration = taf_end - taf_start
-            midpoint = taf_start + taf_duration / 2
 
-            # first half includes midpoint
-            df.loc[taf_start:midpoint, 'is_valid_first_half'] = True
-            df.loc[midpoint:taf_end, 'is_valid_second_half'] = True
+            # Midpoint rounded down to the nearest hour
+            half_seconds = taf_duration.total_seconds() // 2  # // to ensure non overlapping halves
+            midpoint = taf_start + pd.Timedelta(seconds=half_seconds)
+
+            # Half-open intervals avoid boundary double-counting
+            # First half: [taf_start, midpoint) -> incl start, excl midpoint
+            df.loc[(df.index >= taf_start) & (df.index < midpoint), 'is_valid_first_half'] = True
+            # Second half: [midpoint, taf_end] -> incl midpoint, incl end
+            df.loc[(df.index >= midpoint) & (df.index <= taf_end), 'is_valid_second_half'] = True
 
             def parse_vis_dist(dist_str):
 
