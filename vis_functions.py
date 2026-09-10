@@ -1193,8 +1193,8 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
                         pt_1st  = metric_row_to_plot_point(row_1st)
                         pt_2nd  = metric_row_to_plot_point(row_2nd)
 
-                        mrkr = "*" if model_name == "Persist_10min" else "o"
-                        sz = 180 if model_name == "Persist_10min" else 120
+                        mrkr = "*" if model_name == "Persistence" else "o"
+                        sz = 180 if model_name == "Persistence" else 120
 
                         if is_high_thresh_col:
                             # Divide "Pessimistic" and "optimistic" based on windows of oppportunity or low vis
@@ -1225,7 +1225,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
                                       color=color, linestyle='-', linewidth=1.2, alpha=0.4, zorder=3)
                     # Legend
                     if j==0 and i==0:
-                        mrkr = '*' if model_name == "Persist_10min" else 'o'
+                        mrkr = '*' if model_name == "Persistence" else 'o'
                         legend_elements.append(Line2D([0], [0], color="none", markerfacecolor=color, label=model_name, marker=mrkr, markeredgecolor='black', markersize=10))
 
             col_suffix = " (Windows of opportunity)" if is_high_thresh_col else " (Low visibility events)"
@@ -1730,8 +1730,8 @@ def get_text_marker(text, size=20):
 #                     pt_2nd  = (1 - row_2nd['FAR'],  row_2nd['POD'])
 
 #                     # Set marker logic based on model type
-#                     mrkr = "*" if model_name == "Persist_10min" else "o"
-#                     sz = 180 if model_name == "Persist_10min" else 120
+#                     mrkr = "*" if model_name == "Persistence" else "o"
+#                     sz = 180 if model_name == "Persistence" else 120
 
 #                     for t_ax in target_axs:
 #                         # First Half 
@@ -1761,7 +1761,7 @@ def get_text_marker(text, size=20):
 #     legend_elements = []
 #         # Track models and scenario colors
 #     for l, c in model_style_map.items():
-#         mrkr = '*' if l == "Persist_10min" else 'o'
+#         mrkr = '*' if l == "Persistence" else 'o'
 #         legend_elements.append(Line2D([0], [0], color="none", markerfacecolor=c, label=l, marker=mrkr, markeredgecolor='black', markersize=10))
     
 #     legend_elements.extend([

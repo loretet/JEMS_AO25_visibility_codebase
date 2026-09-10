@@ -32,7 +32,7 @@ plt.rcParams.update({
 # All parameters, paths, and metadata governing the analysis.
 
 RUN_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study"
-IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/figures_new_obs_pp_8lvls_new_lead_times_new_lowLvlMean/"
+IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/figures_final/"
 CONFIG = {
     'fog_thresh': 0.8,
     'higher_than_fog_thresh': False,
@@ -67,7 +67,7 @@ MODEL_REGISTRY = {
         'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day1p5_new_visibility_diagnostic_v3.nc',
         'type': 'det', 'var': f'vis_from_hydro_lowLvlMean_{LOWLVLMEAN_LVLS}levels', 'color': 'tab:blue'
     },
-    'Persist_10min': {
+    'Persistence': {
         'path': f'{RUN_DIR}/model_data/AO2025_20250812-20250915_persistence_forecast_v3.nc',
         'type': 'pers', 'var': 'persistence_10m_minimum', 'color': 'black'
     },
