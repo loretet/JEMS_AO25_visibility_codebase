@@ -98,7 +98,30 @@ def set_nice_dayly_weekly_ticks(ax):
     ax.grid(which='major', alpha=1)
     return 0
 
+# %% Define TAF validity times for the plot
+obs_var = CONFIG['obs_var']
+ds_obs['taf_validity_times'] = ('time', np.zeros_like(ds_obs[obs_var].data))
 
+
+# set between 8 and 15 UTC to 1
+ds_obs['taf_validity_times'] = ds_obs['taf_validity_times'].where(
+    (ds_obs['time'].dt.hour < 8) | (ds_obs['time'].dt.hour > 15), 1
+)
+
+# on 13 - 16 - 23 August and 06 Sept set to 1 between 8 and 18 UTC
+special_dates = ['2025-08-13', '2025-08-16', '2025-08-23', '2025-09-06']
+for date in special_dates:
+    ds_obs['taf_validity_times'] = ds_obs['taf_validity_times'].where(
+        ~((ds_obs['time'].dt.date == pd.to_datetime(date).date()) & 
+          (ds_obs['time'].dt.hour >= 8) & (ds_obs['time'].dt.hour <= 18)), 1
+    )
+
+# for 14 September set to 0 (no TAF available)
+ds_obs['taf_validity_times'] = ds_obs['taf_validity_times'].where(
+    ds_obs['time'].dt.date != pd.to_datetime('2025-09-14').date(), 0
+)
+
+ds_obs['taf_validity_times']
 
 # %%
 # Plot visibility timeseries in chunks
@@ -152,7 +175,8 @@ for i, chunk in enumerate(time_chunks):
 
 
     # Mark times during daytime with yellow background
-    plt.fill_between(ds_obs_chunk.time, 0, 1, where=((ds_obs_chunk.time.dt.hour >= 8) & (ds_obs_chunk.time.dt.hour <= 18)), transform=plt.gca().get_xaxis_transform(), color='yellow', alpha=0.1, label='TAF validity time (8-18h)')  # daytime shading
+    # plt.fill_between(ds_obs_chunk.time, 0, 1, where=((ds_obs_chunk.time.dt.hour >= 8) & (ds_obs_chunk.time.dt.hour <= 15)), transform=plt.gca().get_xaxis_transform(), color='yellow', alpha=0.1, label='TAF validity time (8-15h)')  # daytime shading
+    plt.fill_between(ds_obs_chunk.time, 0, 1, where=((ds_obs_chunk.taf_validity_times == 1)), transform=plt.gca().get_xaxis_transform(), color='yellow', alpha=0.1, label='TAF validity time (mostly 8-15h)')  # daytime shading
 
     # Mark the 3 periods with vertical lines
     for start, end, label in PERIODS[:3]:  # Only the first 3 periods, excluding 'Entire Cruise'
