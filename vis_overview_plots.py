@@ -16,8 +16,10 @@ import cartopy.crs as ccrs
 import cartopy.feature as cfeature
 import cartopy
 
+import utils as u
+
 # %%
-sns.set_context("paper", font_scale=1.2)
+sns.set_context("paper")
 sns.set_style("whitegrid")
 
 
@@ -127,8 +129,10 @@ ds_obs['taf_validity_times']
 # Plot visibility timeseries in chunks
 n_chunks = 2  # Number of chunks to split the time series into
 time_chunks = np.array_split(ds_obs.time.data, n_chunks)
-
-fig, axs = plt.subplots(n_chunks, 1, figsize=(16, 4*n_chunks), sharey=True)
+width_to_height_ratio = 16/(3.8*n_chunks)
+width = u.get_figure_width()
+height = width / width_to_height_ratio
+fig, axs = plt.subplots(n_chunks, 1, figsize=(width, height), sharey=True)
 
 label_periods_once = False
 obs_var = CONFIG['obs_var']
@@ -155,8 +159,8 @@ for i, chunk in enumerate(time_chunks):
     plt.sca(axs[i])
     
     # Plot visibility data
-    ds_obs_chunk.visas_10min.plot(label='Obs orig (PWD22 10min)', color='grey', alpha=1, lw=0.2)
-    ds_obs_chunk[obs_var].plot(label='Obs 1h (minimum)', color='black')
+    ds_obs_chunk.visas_10min.plot(label='Obs orig (PWD22 10min)', color='grey', alpha=1, lw=0.4)
+    ds_obs_chunk[obs_var].plot(label='Obs 1h (minimum)', color='black', lw=1)
 
     # Mark visibility threshold
     plt.axhline(fog_thresh_m, color='darkred', linestyle='--', label=f'Visibility threshold ({fog_thresh_m:.0f}m)')  # Example threshold, adjust as needed
@@ -176,7 +180,10 @@ for i, chunk in enumerate(time_chunks):
 
     # Mark times during daytime with yellow background
     # plt.fill_between(ds_obs_chunk.time, 0, 1, where=((ds_obs_chunk.time.dt.hour >= 8) & (ds_obs_chunk.time.dt.hour <= 15)), transform=plt.gca().get_xaxis_transform(), color='yellow', alpha=0.1, label='TAF validity time (8-15h)')  # daytime shading
-    plt.fill_between(ds_obs_chunk.time, 0, 1, where=((ds_obs_chunk.taf_validity_times == 1)), transform=plt.gca().get_xaxis_transform(), color='yellow', alpha=0.1, label='TAF validity time (mostly 8-15h)')  # daytime shading
+    plt.fill_between(
+        ds_obs_chunk.time, 0, 1, where=((ds_obs_chunk.taf_validity_times == 1)), transform=plt.gca().get_xaxis_transform(), color='yellow', alpha=0.1, 
+        # label='TAF validity time (mostly 8-15h)'
+        )  # daytime shading
 
     # Mark the 3 periods with vertical lines
     for start, end, label in PERIODS[:3]:  # Only the first 3 periods, excluding 'Entire Cruise'
@@ -188,7 +195,9 @@ for i, chunk in enumerate(time_chunks):
         }
         if pd.to_datetime(end) >= ds_obs_chunk.time.min() and pd.to_datetime(end) <= ds_obs_chunk.time.max():
             if not label_periods_once:
-                plt.axvline(pd.to_datetime(end), **kw_periods, label="Time periods")
+                plt.axvline(pd.to_datetime(end), **kw_periods, 
+                            # label="Time periods"
+                            )
                 label_periods_once = True
             else:
                 plt.axvline(pd.to_datetime(end), **kw_periods)
@@ -200,11 +209,20 @@ for i, chunk in enumerate(time_chunks):
     marker_scale = 100  # Scale for flight markers
     plt.scatter(timed_flights_done['datetime'], [y_offset]*len(timed_flights_done), color='blue', marker='*', s=marker_scale, label='Flight')    
     plt.scatter(timed_flights_aborted['datetime'], [y_offset]*len(timed_flights_aborted), color='red', marker='X', s=marker_scale, label='Aborted Flight')      
-    plt.scatter(nontimed_flights_done['datetime_guessed'], [y_offset]*len(nontimed_flights_done), edgecolors='blue', facecolors='none', marker='*', s=marker_scale, label='Flight (no time info)')    
-    plt.scatter(nontimed_flights_aborted['datetime_guessed'], [y_offset]*len(nontimed_flights_aborted), edgecolors='red', facecolors='none', marker='X', s=marker_scale, label='Aborted Flight (no time info)')    
+    plt.scatter(
+        nontimed_flights_done['datetime_guessed'], [y_offset]*len(nontimed_flights_done), edgecolors='blue', facecolors='none', marker='*', s=marker_scale, 
+        # label='Flight (no time info)'
+        )    
+    plt.scatter(
+        nontimed_flights_aborted['datetime_guessed'], [y_offset]*len(nontimed_flights_aborted), edgecolors='red', facecolors='none', marker='X', s=marker_scale, 
+        # label='Aborted Flight (no time info)'
+        )    
 
     # Place legend outside the plot area
-    plt.legend(bbox_to_anchor=(1.01, 1), loc='upper left') if i==0 else None  # Show legend only for the first subplot
+    # plt.legend(bbox_to_anchor=(1.01, 1), loc='upper left') if i==0 else None  # Show legend only for the first subplot
+    # above outside the figure
+    # plt.legend(bbox_to_anchor=(0.12, 1.8), loc='upper left', ncol=2) if i==0 else None  # Show legend only for the first subplot
+    plt.legend(bbox_to_anchor=(0.01, 1.45), loc='upper left', ncol=3) if i==0 else None  # Show legend only for the first subplot
     plt.ylabel('Visibility (m)')
     plt.xlabel('')
     plt.yscale('log')
@@ -223,6 +241,9 @@ for i, chunk in enumerate(time_chunks):
     # Set nice daily and weekly ticks
     set_nice_dayly_weekly_ticks(plt.gca())
 
+    # set xlim to the range of observation times
+    plt.xlim(ds_obs_chunk.time.min(), ds_obs_chunk.time.max())
+
 
 
 
@@ -235,7 +256,10 @@ plt.savefig(f'{plotdir}{plot_name}', dpi=300, bbox_inches='tight')
 
 
 # Create figure and axes
-fig = plt.figure(figsize=(13, 10))
+width = u.get_figure_width(kind='single')
+width_to_height = 13/9
+height = width / width_to_height
+fig = plt.figure(figsize=(width, height), layout='constrained')
 ax = plt.axes(projection=ccrs.NorthPolarStereo(central_longitude=0))
 
 # Add basic map features (requires online data)
@@ -243,7 +267,7 @@ ax.add_feature(cfeature.COASTLINE)
 
 
 # Add gridlines
-gl = ax.gridlines(crs=ccrs.PlateCarree(), draw_labels=True,
+gl = ax.gridlines(crs=ccrs.PlateCarree(), draw_labels=False,
                   linewidth=0.5, color='gray', alpha=0.5, linestyle='dashed')
 gl.xformatter = cartopy.mpl.gridliner.LONGITUDE_FORMATTER
 gl.yformatter = cartopy.mpl.gridliner.LATITUDE_FORMATTER
@@ -269,7 +293,7 @@ ds_ice = read_sic(CONFIG['paths']['sea_ice'])
 
 p_path = ax.pcolormesh(ds_ice.x, ds_ice.y, ds_ice.z, transform=ccrs.PlateCarree(), cmap='Blues_r', vmin=0, vmax=100, zorder=0)
 
-plt.colorbar(p_path, label='AMSR2 Sea Ice Concentration, 2025-08-16 [%]')
+plt.colorbar(p_path, label='Sea Ice Concentration, 2025-08-16 [%]')
 
 # Plot Shiptrack
 df_ship = pd.read_csv(CONFIG['paths']['ship_track'])
@@ -285,22 +309,25 @@ for day in pd.date_range("2025-08-12", "2025-09-15", freq='D'):
     day_start = day.strftime('%Y-%m-%d 00:00')
     if day in ds_ship.time:
         # offset_lon = -8 if day<=pd.to_datetime("2025-08-28") else 4
-        if day==pd.to_datetime("2025-08-22"):
+        # if day==pd.to_datetime("2025-08-22"):
+        if day==pd.to_datetime("2025-08-12"):
             print(day)
-            offset_right = 40
+            offset_right = 35
         else:
-            offset_right = -10 if day<=pd.to_datetime("2025-08-28") else 40
+            offset_right = -5 if day<=pd.to_datetime("2025-08-28") else 35
         color = sns.color_palette()[1] if day<=pd.to_datetime("2025-08-28") else sns.color_palette()[2]
 
         lon, lat = ds_ship.sel(time=day).lon.data, ds_ship.sel(time=day).lat.data
         p = ax.scatter(lon, lat, transform=ccrs.PlateCarree(), 
             color=color, marker='.', s=30, alpha=1, zorder=1)
-        
-        ax.annotate(day.strftime('%d.%m'),
-            xy=(lon, lat), xycoords=ccrs.PlateCarree()._as_mpl_transform(ax),
-            xytext=(offset_right, 0), textcoords="offset points",   # <- move 30 pts left
-            ha="right", va="center",
-            fontsize=12, color=color)
+
+        if day.date() in [pd.to_datetime(p[0]).date() for p in PERIODS[:3]]:
+            print(f"Annotate day {day}")
+            ax.annotate(day.strftime('%d.%m'),
+                xy=(lon, lat), xycoords=ccrs.PlateCarree()._as_mpl_transform(ax),
+                xytext=(offset_right, 0), textcoords="offset points",   # <- move 30 pts left
+                ha="right", va="center",
+                fontsize=10, color=color)
 
 
 # --- Make circular boundary ---
@@ -313,6 +340,6 @@ ax.set_boundary(circle, transform=ax.transAxes)
 
 fname = f'shiptrack_daily_annotations_ice.png'
 
-plt.savefig(plotdir+fname, bbox_inches='tight')
+plt.savefig(plotdir+fname, bbox_inches='tight', dpi=300)
 plt.show()
 # %%

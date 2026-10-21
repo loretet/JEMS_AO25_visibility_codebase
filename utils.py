@@ -68,4 +68,19 @@ def extinction_coefficient_from_vis(vis, contrast_threshold=0.02):
     extinction_coefficient = -np.log(contrast_threshold) / vis
     return extinction_coefficient
 
+def get_figure_width(kind='double', unit='inch'):
+    if kind=='double':
+        mm = 190
+    elif kind=='single':
+        mm = 90
+    elif kind=='1.5':
+        mm = 140
+    else:
+        print('Unknown figure kind')
+        return None
+
+    if unit=='inch':
+        return mm / 25.4 
+    else:
+        return mm
 
