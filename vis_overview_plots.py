@@ -159,8 +159,8 @@ for i, chunk in enumerate(time_chunks):
     plt.sca(axs[i])
     
     # Plot visibility data
-    ds_obs_chunk.visas_10min.plot(label='Obs orig (PWD22 10min)', color='grey', alpha=1, lw=0.4)
-    ds_obs_chunk[obs_var].plot(label='Obs 1h (minimum)', color='black', lw=1)
+    ds_obs_chunk.visas_10min.plot(label='Obs orig (PWD22 10min)', color='grey', alpha=1, lw=0.25)
+    ds_obs_chunk[obs_var].plot(label='Obs 1h (minimum)', color='black', lw=0.8)
 
     # Mark visibility threshold
     plt.axhline(fog_thresh_m, color='darkred', linestyle='--', label=f'Visibility threshold ({fog_thresh_m:.0f}m)')  # Example threshold, adjust as needed
@@ -206,7 +206,8 @@ for i, chunk in enumerate(time_chunks):
 
     # Plot flight times
     y_offset = 3e4  # Offset for flight markers on the y-axis
-    marker_scale = 100  # Scale for flight markers
+    # marker_scale = 100  # Scale for flight markers
+    marker_scale = 80  # Scale for flight markers
     plt.scatter(timed_flights_done['datetime'], [y_offset]*len(timed_flights_done), color='blue', marker='*', s=marker_scale, label='Flight')    
     plt.scatter(timed_flights_aborted['datetime'], [y_offset]*len(timed_flights_aborted), color='red', marker='X', s=marker_scale, label='Aborted Flight')      
     plt.scatter(
