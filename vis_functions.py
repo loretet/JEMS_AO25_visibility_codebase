@@ -5,7 +5,6 @@
 #%% Imports
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-plt.rcParams['figure.dpi'] = 300
 import pandas as pd
 import numpy as np
 from metar_taf_parser.parser.parser import TAFParser
@@ -15,6 +14,34 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 from matplotlib.textpath import TextPath
 from matplotlib.font_manager import FontProperties
+
+#%% Publication style
+# Font-size hierarchy used by every figure: titles 10 pt, legends 8 pt, everything else 9 pt.
+# Figure widths (mm) used for the journal layout.
+MM = 1 / 25.4
+FULL_WIDTH_MM = 190
+MID_WIDTH_MM = 140
+HALF_WIDTH_MM = 90
+
+def set_paper_style():
+    """Seaborn 'paper' context + whitegrid, then enforce the font-size hierarchy."""
+    sns.set_context("paper")
+    sns.set_style("whitegrid")
+    plt.rcParams.update({
+        'font.family': 'sans-serif',
+        'font.size': 9,
+        'axes.titlesize': 10,
+        'axes.labelsize': 9,
+        'xtick.labelsize': 9,
+        'ytick.labelsize': 9,
+        'legend.fontsize': 8,
+        'legend.title_fontsize': 8,
+        'figure.titlesize': 10,
+        'figure.dpi': 300,
+        'savefig.dpi': 300,
+    })
+
+set_paper_style()
 
 #%% Functions
 def TAF_parser(taf_string, debug=False):
@@ -873,23 +900,27 @@ def plot_talagrand_histogram(ens_data, obs_data):
 
     # 4. Plotting
     n_members = len(ens_data.member)
-    fig, ax = plt.subplots(figsize=(8, 5))
-    
+    fig, ax = plt.subplots(figsize=(HALF_WIDTH_MM * MM, 2.7))   # half page width (90 mm)
+
     # Bins for each possible rank (0 to n_members)
-    ax.hist(ranks, bins=np.arange(n_members + 2) - 0.5, 
-            density=True, edgecolor='black', alpha=0.7, color='skyblue')
-    
+    ax.hist(ranks, bins=np.arange(n_members + 2) - 0.5,
+            density=True, edgecolor='white', linewidth=0.3, color='#2F5F7F', zorder=3)
+
     # The "ideal" line for a  calibrated ensemble
-    ax.axhline(1 / (n_members + 1), color='red', linestyle='--', lw=2, label='Uniform distribution')
-    
-    ax.set_xlabel('Rank (No. of members with visibility < observed)')
-    ax.set_ylabel('Relative Frequency')
+    ax.axhline(1 / (n_members + 1), color='#C8553D', linestyle='--', lw=1.2,
+               label='Uniform distribution', zorder=4)
+
+    ax.set_xlabel('Rank (no. of members with\nvisibility < observed)')
+    ax.set_ylabel('Relative frequency')
     # ax.set_title(f'Talagrand Diagram (Rank Histogram)\nN = {n_members} members', fontweight='bold')
     ax.set_xticks(range(0, n_members + 1, max(1, n_members // 10)))
-    ax.legend(frameon=True)
-    ax.grid(axis='y', alpha=0.3)
-    plt.tight_layout()
-    
+    ax.set_xlim(-0.5 - 0.5, n_members + 0.5 + 0.5)
+    ax.legend(frameon=True, loc='upper center')
+    ax.set_axisbelow(True)
+    ax.grid(axis='y')
+    ax.grid(axis='x', visible=False)
+    fig.tight_layout()
+
     return fig, ax
 
 def plot_seeps_skill(skill_table, thresholds_km=(0.8, 2.0), model_style_map=None, 
@@ -957,11 +988,13 @@ def plot_seeps_skill(skill_table, thresholds_km=(0.8, 2.0), model_style_map=None
         set() if constant_models is None else set(constant_models)
     )
     period_names = list(skill_table.index)
-    model_names = list(skill_table.columns)
+    # Persistence goes last (rightmost bar in every group)
+    model_names = ([m for m in skill_table.columns if m != "Persistence"]
+                   + [m for m in skill_table.columns if m == "Persistence"])
     n_periods = len(period_names)
     n_models = len(model_names)
 
-    fig, ax = plt.subplots(figsize=(14, 7))
+    fig, ax = plt.subplots(figsize=(MID_WIDTH_MM * MM, 3.6), layout="constrained")   # 140 mm wide
     # cosmetics
     group_x = np.arange(n_periods)
     total_group_width = 0.82
@@ -977,7 +1010,7 @@ def plot_seeps_skill(skill_table, thresholds_km=(0.8, 2.0), model_style_map=None
 
         ax.axvspan(idx -0.5, idx + 0.5, color="yellow", alpha=0.2, zorder=0)
 
-    [ax.axvline(idx + 0.5, ls="--",lw=0.7,c="k") for idx in range(len(period_names))]
+    [ax.axvline(idx + 0.5, ls="--",lw=0.7,c="k", zorder=1) for idx in range(len(period_names))]
     # Bars
     for model_idx, model_name in enumerate(model_names):
         values = skill_table[model_name].values.astype(float)
@@ -1001,17 +1034,30 @@ def plot_seeps_skill(skill_table, thresholds_km=(0.8, 2.0), model_style_map=None
         ax.bar(**bar_kwargs)
 
     # Labels and formatting
-    ax.axhline(0.0,color="crimson", ls="--", linewidth=1.6, zorder=2,)
+    ax.axhline(0.0,color="crimson", ls="--", linewidth=1.0, zorder=2,)
     ax.set_xticks(group_x)
     ax.set_xticklabels(period_names)
     ax.set_ylabel("SEEPS skill score")
     ax.set_xlabel("Evaluation window")
-    ax.legend(loc="upper right", ncol=3)
-    fig.subplots_adjust(right=0.76)
+
+    # Light grey horizontal grid at the y ticks, drawn behind the bars
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="0.85", linewidth=0.8)
+    ax.grid(axis="x", visible=False)
+
+    # Legend below the axes; entries read left-to-right, row by row, in the same
+    # order as the bars (matplotlib fills legend columns first, so reorder handles).
+    handles, labels = ax.get_legend_handles_labels()
+    ncol = 5
+    nrows = int(np.ceil(len(handles) / ncol))
+    order = [r * ncol + c for c in range(ncol) for r in range(nrows) if r * ncol + c < len(handles)]
+    fig.legend([handles[k] for k in order], [labels[k] for k in order],
+               loc="outside lower center", ncol=ncol, frameon=False,
+               handlelength=1.2, columnspacing=1.2)
 
     return fig, ax
 
-def plot_multi_period_performance_matrix(results_high, results_low, period_names, model_style_map, all_periods=True, insets=True, plot_halves=True):
+def plot_multi_period_performance_matrix(results_high, results_low, period_names, model_style_map, all_periods=True, insets=True, plot_halves=True, height_in=None):
     """
     Generates a structured performance diagram matrix in a unified geometric layout, 
     comparing verification metrics for high-visibility and low-visibility forecast regimes.
@@ -1024,8 +1070,8 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
     
     Dashed diagonal lines radiating from the origin indicate the Frequency Bias score ($B = \text{POD}/\text{SR}$).
     Each model configuration or interpretive TAF variant is plotted as a lead-time skill trajectory 
-    tracking performance evolution from the first half of the forecast window ('A') to the full 
-    window, and finally to the second half ('B').
+    tracking performance evolution from the first half of the forecast window ('1') to the full 
+    window, and finally to the second half ('2').
 
     Parameters
     ----------
@@ -1055,7 +1101,9 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
     insets : bool, default=True
         Controls whether to plot insets in the subplots or not.
     plot_halves : bool, default=True
-        Controls whether to plot 1st/2nd halves for each periods or not (markers "A" and "B")
+        Controls whether to plot 1st/2nd halves for each periods or not (markers "1" and "2")
+    height_in : float, optional
+        Figure height in inches (width is fixed to 190 mm). Defaults: 8.4 (all_periods) / 3.9.
 
     Returns
     -------
@@ -1082,8 +1130,18 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
         return sr_plot, pod_plot
         
     # Create markers for different data halves (Assumes get_text_marker is defined)
-    my_marker_1 = get_text_marker("A")
-    my_marker_2 = get_text_marker("B")
+    my_marker_1 = get_text_marker("1")
+    my_marker_2 = get_text_marker("2")
+
+    # Marker shape encodes the forecast group (colour-blind friendly); colours are unchanged.
+    def group_marker(name):
+        if name == "Persistence":
+            return "*"
+        if name.startswith("Ens_"):
+            return "o"
+        if name.startswith("TAF_"):
+            return "s"
+        return "^"   # IFS, LowLvlMean (deterministic NWP)
 
     # Setup Data Meshgrids for Background CSI
     x = np.linspace(0.001, 1, 100)
@@ -1096,12 +1154,12 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
     n_rows = 4 if all_periods else 1
 
     if all_periods:    
-        fig, axs = plt.subplots(n_rows, 3, figsize=(17, 25), 
-                                gridspec_kw={'width_ratios': [1, 1, 0.05]})
+        fig, axs = plt.subplots(n_rows, 3, figsize=(FULL_WIDTH_MM * MM, height_in or 8.4),
+                                gridspec_kw={'width_ratios': [1, 1, 0.04]})
     else:
         # A 1x3 configuration preserves identical plot dimensions across both columns
-        fig, axs = plt.subplots(n_rows, 3, figsize=(17, 7), 
-                                gridspec_kw={'width_ratios': [1, 1, 0.05]})
+        fig, axs = plt.subplots(n_rows, 3, figsize=(FULL_WIDTH_MM * MM, height_in or 3.9),
+                                gridspec_kw={'width_ratios': [1, 1, 0.04]})
         # Force 2D structure for uniform downstream indexing layout matching
         axs = axs.reshape(1, 3)
 
@@ -1147,7 +1205,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
 
             if i == 0:
                 for spine in ax.spines.values():
-                    spine.set_linewidth(1.8)       
+                    spine.set_linewidth(1.2)
                     spine.set_color('black')       
                     spine.set_zorder(10)           
             
@@ -1159,19 +1217,19 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
             cfg = inset_configs_high[i] if is_high_thresh_col else inset_configs_low[i]
             if insets:
                 if cfg["bounds"] is not None:
-                    ax_ins = ax.inset_axes(cfg['bounds'])
+                    # leave room (inside the parent axes) for the inset's own tick labels
+                    bx, by, bw, bh = cfg['bounds']
+                    dx, dy = 0.12, (0.07 if not all_periods else 0.11)
+                    bx, bw = bx + dx, max(bw - dx, 0.15)
+                    by, bh = by + dy, max(bh - dy, 0.15)
+                    ax_ins = ax.inset_axes([bx, by, bw, bh])
                     ax_ins.set_xlim(cfg['xlim'])
                     ax_ins.set_ylim(cfg['ylim'])
                     ax_ins.set_aspect('auto')
                     
-                    if cfg['bounds'][2] > cfg['bounds'][2] * 2 or cfg['bounds'][2] < cfg['bounds'][2] / 2:
-                        ax_ins.xaxis.set_major_locator(MaxNLocator(nbins=4))
-                        ax_ins.yaxis.set_major_locator(MaxNLocator(nbins=3))
-                    else: 
-                        ax_ins.xaxis.set_major_locator(MaxNLocator(nbins=4))
-                        ax_ins.yaxis.set_major_locator(MaxNLocator(nbins=4))
-                        
-                    ax_ins.tick_params(axis='both', which='major', labelsize=8)
+                    ax_ins.xaxis.set_major_locator(MaxNLocator(nbins=3))
+                    ax_ins.yaxis.set_major_locator(MaxNLocator(nbins=3))
+                    ax_ins.tick_params(axis='both', which='major', labelsize=9, length=2, pad=1.5)
                     draw_hatching(ax_ins)
                     draw_perf_background(ax_ins, grid_data, line_w=0.6, line_alpha=0.3, contour_alpha=0.15, show_text=False)
                     target_axs.append(ax_ins)
@@ -1193,8 +1251,8 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
                         pt_1st  = metric_row_to_plot_point(row_1st)
                         pt_2nd  = metric_row_to_plot_point(row_2nd)
 
-                        mrkr = "*" if model_name == "Persistence" else "o"
-                        sz = 180 if model_name == "Persistence" else 120
+                        mrkr = group_marker(model_name)
+                        sz = 90 if model_name == "Persistence" else 40
 
                         if is_high_thresh_col:
                             # Divide "Pessimistic" and "optimistic" based on windows of oppportunity or low vis
@@ -1213,23 +1271,22 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
                                 model_name = "Ens_Optimistic"
 
                         for t_ax in target_axs:
-                            t_ax.scatter(*pt_full, s=sz, c=color, marker=mrkr, edgecolor='black', zorder=5, alpha=0.8)
+                            t_ax.scatter(*pt_full, s=sz, c=color, marker=mrkr, edgecolor='black', linewidths=0.6, zorder=5, alpha=0.8)
                             if plot_halves:
-                                t_ax.scatter(*pt_1st, s=sz*2.2, c=color, marker=my_marker_1, edgecolor=color, zorder=4, alpha=0.7)
+                                t_ax.scatter(*pt_1st, s=sz*3, c=color, marker=my_marker_1, edgecolor=color, linewidths=0.5, zorder=4, alpha=0.7)
                                 t_ax.scatter(*pt_1st, s=sz*0.05, c=color, marker="o", edgecolor=color, zorder=4, alpha=0.35)
-                                
-                                t_ax.scatter(*pt_2nd, s=sz*2.2, c=color, marker=my_marker_2, edgecolor=color, zorder=4, alpha=0.7)
+
+                                t_ax.scatter(*pt_2nd, s=sz*3, c=color, marker=my_marker_2, edgecolor=color, linewidths=0.5, zorder=4, alpha=0.7)
                                 t_ax.scatter(*pt_2nd, s=sz*0.05, c=color, marker="o", edgecolor=color, zorder=4, alpha=0.35)
-                                
-                                t_ax.plot([pt_1st[0], pt_full[0], pt_2nd[0]], [pt_1st[1], pt_full[1], pt_2nd[1]], 
-                                      color=color, linestyle='-', linewidth=1.2, alpha=0.4, zorder=3)
+
+                                t_ax.plot([pt_1st[0], pt_full[0], pt_2nd[0]], [pt_1st[1], pt_full[1], pt_2nd[1]],
+                                      color=color, linestyle='-', linewidth=0.8, alpha=0.4, zorder=3)
                     # Legend
                     if j==0 and i==0:
-                        mrkr = '*' if model_name == "Persistence" else 'o'
-                        legend_elements.append(Line2D([0], [0], color="none", markerfacecolor=color, label=model_name, marker=mrkr, markeredgecolor='black', markersize=10))
+                        legend_elements.append(Line2D([0], [0], color="none", markerfacecolor=color, label=model_name, marker=group_marker(model_name), markeredgecolor='black', markeredgewidth=0.6, markersize=7 if model_name == "Persistence" else 5.5))
 
             col_suffix = " (Windows of opportunity)" if is_high_thresh_col else " (Low visibility events)"
-            ax.set_title(f"{p_name}{col_suffix}", pad=20, fontweight='bold' if i == 0 else 'normal')
+            ax.set_title(f"{p_name}{col_suffix}", pad=16, fontweight='normal')
             
             p_letter = panel_labels[i][j]
             ax.text(0.05, 0.95, f"{p_letter})", transform=ax.transAxes, fontweight='bold', 
@@ -1237,29 +1294,41 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
             
             ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.02)
             ax.grid(True, linestyle=':', alpha=0.4)
+            if j == 1:
+                ax.tick_params(axis='y', labelleft=False)   # shared y axis: free the gap for the bias labels
 
     # Dynamic label placement
     for j in range(2):
         plot_axs[-1, j].set_xlabel('Success Ratio (1 - FAR)')
     for i in range(n_rows):
-        plot_axs[i, 0].set_ylabel('Probability of Detection (POD)')
+        plot_axs[i, 0].set_ylabel('Probability of\nDetection (POD)' if all_periods else 'Probability of Detection (POD)')
 
     if plot_halves:
         legend_elements.extend([
-            Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', label='Full Window Metric', markersize=10),
-            Line2D([0], [0], color='none', marker=my_marker_1, markerfacecolor='white', markeredgecolor='black', label='First Half Window (A)', markersize=11, alpha=1),
-            Line2D([0], [0], color='none', marker=my_marker_2, markerfacecolor='white', markeredgecolor='black', label='Second Half Window (B)', markersize=11, alpha=1),
+            Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.6, label='Full window metric', markersize=5.5),
+            Line2D([0], [0], color='none', marker=my_marker_1, markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.5, label='First half window (1)', markersize=7, alpha=1),
+            Line2D([0], [0], color='none', marker=my_marker_2, markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.5, label='Second half window (2)', markersize=7, alpha=1),
         ])
     else:
         legend_elements.extend([
-                    Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', label='Full Window Metric', markersize=10),
+                    Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.6, label='Full window metric', markersize=5.5),
                 ])
-    plot_axs[0, 0].legend(handles=legend_elements, frameon=True, loc='upper right', prop={'size': 8}, ncols=4)
+
+    legend_elements.append(Line2D([0], [0], color='gray', linestyle='--', linewidth=0.8,
+                                  label='Frequency bias'))
 
     for i in range(n_rows):
         fig.colorbar(contour_mappable, cax=cbar_axs[i]).set_label('CSI')
-    
-    plt.tight_layout()
+
+    # Legend outside the panels, at the bottom of the figure (reserve room for it, then tight_layout the rest)
+    # 3 rows; pad with blank entries so that the column groups (models | full/1/2 | bias) stay together
+    n_pad = (-len(legend_elements)) % 3
+    legend_elements += [Line2D([0], [0], color='none', label='') for _ in range(n_pad)]
+    leg = fig.legend(handles=legend_elements, loc='lower center', ncols=len(legend_elements) // 3, frameon=False,
+                     handletextpad=0.4, columnspacing=1.5, borderaxespad=0.2)
+    fig.canvas.draw()
+    leg_h = leg.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
+    fig.tight_layout(rect=(0, leg_h + 0.005, 1, 1))
     return fig, plot_axs
 
 # ================ #
@@ -1283,7 +1352,7 @@ def draw_perf_background(ax, grid_data, line_w, line_alpha, contour_alpha, show_
     
     # 2. Bias Lines
     # Ensure lines are on top of the contour (e.g., zorder=7)
-    for b in [0.5, 0.75, 1, 1.25, 1.5, 2, 4]:
+    for b in [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 4]:
         end_x, end_y = (1, b) if b <= 1 else (1/b, 1)
         ax.plot([0, end_x], [0, end_y], color='gray', linestyle='--', 
                 linewidth=line_w, alpha=line_alpha)
@@ -1292,18 +1361,18 @@ def draw_perf_background(ax, grid_data, line_w, line_alpha, contour_alpha, show_
             if b <= 1:
                 # Labels on the right boundary (X=1)
                 # Use x=1.02 to push it slightly outside the right spine
-                ax.text(1.02, end_y, f' B={b}', 
+                ax.text(1.02, end_y, f'{b:g}', 
                         transform=ax.transData,
-                        fontsize=10, alpha=0.7, 
-                        ha='left', va='center', 
+                        fontsize=9, alpha=0.7,
+                        ha='left', va='center',
                         clip_on=False, zorder=8)
             else:
                 # Labels on the top boundary (Y=1)
                 # Use y=1.02 to push it slightly above the top spine
-                ax.text(end_x, 1.02, f' B={b}', 
+                ax.text(end_x, 1.02, f'{b:g}', 
                         transform=ax.transData,
-                        fontsize=10, alpha=0.7, 
-                        ha='center', va='bottom', 
+                        fontsize=9, alpha=0.7,
+                        ha='center', va='bottom',
                         clip_on=False, zorder=8)
                     
     return mappable
