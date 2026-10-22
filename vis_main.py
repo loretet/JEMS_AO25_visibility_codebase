@@ -15,24 +15,14 @@ import numpy as np
 import xarray as xr
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.transforms import Bbox
 import os
-plt.rcParams.update({
-    'font.family': 'sans-serif',
-    'font.size': 8,              # Base font size
-    'axes.titlesize': 9,         # Subplot title
-    'axes.labelsize': 8,         # Axis labels (X and Y)
-    'xtick.labelsize': 7,        # X-axis tick labels
-    'ytick.labelsize': 7,        # Y-axis tick labels
-    'legend.fontsize': 7,        # Legend text
-    'figure.titlesize': 10,      # Figure suptitle
-    'figure.dpi': 300,           # Figure DPI
-})
 
 #%% 1. CONFIGURATION AND REGISTRY
 # All parameters, paths, and metadata governing the analysis.
 
 RUN_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study"
-IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/figures_final/"
+IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/figures_final_prova/"
 CONFIG = {
     'fog_thresh': 0.8,
     'higher_than_fog_thresh': False,
@@ -82,7 +72,6 @@ FC_STYLES = {
     'first_half':   {'color': 'purple',  'label': 'TAF (First Half)'},
     'second_half':  {'color': 'magenta', 'label': 'TAF (Second Half)'}
 }
-
 
 #%% 2. DATA PIPELINE 
 
@@ -250,10 +239,31 @@ for f,flag in enumerate([True, False]):
         model_style_map=MODEL_STYLE,
         all_periods=flag,
         insets=True,
-        plot_halves=True
+        plot_halves=True,
+        width_mm = [140,None][f]
     )
-    [fig.savefig(os.path.join(IMG_DIR, f"performance_matrix{["","_redux"][f]}.{format}"),
-                dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
+    # Saving the full figure for the paper is tricky. Special treatment needed
+    if flag==True:
+        # Cut the top of the figure (needed for publishing)
+        fig.canvas.draw()
+        # Keep the full figure width; crop 1.0 inch from the top.
+        W, H = fig.get_size_inches()
+        crop_top = 0.5
+        bbox = Bbox.from_extents(0, 0, W, H - crop_top)
+        for fmt in ["png", "pdf"]:
+            output_path = os.path.join(
+                IMG_DIR, f"performance_matrix.{fmt}"
+            )
+            fig.savefig(
+                output_path,
+                format=fmt,
+                dpi=300,
+                bbox_inches=bbox,
+                pad_inches=0,
+            )
+    else:
+        [fig.savefig(os.path.join(IMG_DIR, f"performance_matrix_redux.{format}"),
+            dpi=300) for format in ["png","pdf"]]
 
 
 # 2. Metrics summary (example for entire period [3], considering both halves )
@@ -472,5 +482,4 @@ fig_seeps, ax_seeps = vf.plot_seeps_skill(
 # Cut axis for visualization purposes
 ax_seeps.set_ylim(top=1.,bottom=-0.4)
 [fig_seeps.savefig(os.path.join(IMG_DIR, f"seeps.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
-
 #%%
