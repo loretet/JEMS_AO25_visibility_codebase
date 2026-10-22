@@ -1078,66 +1078,84 @@ def plot_seeps_skill(skill_table, thresholds_km=(0.8, 2.0), model_style_map=None
     return fig, ax
 
 
-def plot_multi_period_performance_matrix(results_high, results_low, period_names, model_style_map, 
-                                         all_periods=True, insets=True, plot_halves=True, height_in=None, width_mm=None):
-    """
-    Generates a structured performance diagram matrix in a unified geometric layout, 
+def plot_multi_period_performance_matrix(results_high, results_low, period_names, model_style_map, all_periods=True, insets=True, plot_halves=True, height_in=None, width_mm=None, legend_loc='right', panel_aspect=1.2):
+    r"""
+    Generates a structured performance diagram matrix in a unified geometric layout,
     comparing verification metrics for high-visibility and low-visibility forecast regimes.
 
-    The plot maps the joint behavior of the Probability of Detection (POD) and the Success 
-    Ratio (SR, or $1 - \text{FAR}$) onto a Roebber performance diagram. The background space 
+    The plot maps the joint behavior of the Probability of Detection (POD) and the Success
+    Ratio (SR, or $1 - \text{FAR}$) onto a Roebber performance diagram. The background space
     is contoured by the Critical Success Index (CSI) defined as:
-    
+
     $$\text{CSI} = \left( \frac{1}{\text{SR}} + \frac{1}{\text{POD}} - 1 \right)^{-1}$$
-    
+
     Dashed diagonal lines radiating from the origin indicate the Frequency Bias score ($B = \text{POD}/\text{SR}$).
-    Each model configuration or interpretive TAF variant is plotted as a lead-time skill trajectory 
-    tracking performance evolution from the first half of the forecast window ('1') to the full 
+    Each model configuration or interpretive TAF variant is plotted as a lead-time skill trajectory
+    tracking performance evolution from the first half of the forecast window ('1') to the full
     window, and finally to the second half ('2').
+
+    Layout (all_periods=True)
+    -------------------------
+    The figure is a full-page figure (default 190 mm wide). The 4 x 2 panels are as large
+    as the page allows (square by default, see `panel_aspect`); margins are fitted to the measured text extents (no dead space at the top).
+    The legend and CSI colourbar go in a column on the right or in a strip at the bottom (`legend_loc`).
 
     Parameters
     ----------
     results_high : list of dict
-        List containing nested evaluation metrics for the high-visibility threshold regime 
-        (e.g., windows of opportunity where visibility $> 0.8$ km). Each dictionary represents 
+        List containing nested evaluation metrics for the high-visibility threshold regime
+        (e.g., windows of opportunity where visibility $> 0.8$ km). Each dictionary represents
         a distinct period and must strictly contain the following structural nesting:
-        `dict['splits'][split_name]` where `split_name` is 'Full', 'First_Half', or 'Second_Half', 
+        `dict['splits'][split_name]` where `split_name` is 'Full', 'First_Half', or 'Second_Half',
         returning a pandas.DataFrame indexed by model/scenario name with columns ['POD', 'FAR'].
     results_low : list of dict
-        List containing nested evaluation metrics for the low-visibility threshold regime 
-        (e.g., fog events where visibility $\le 0.8$ km). Must mirror the exact structure 
+        List containing nested evaluation metrics for the low-visibility threshold regime
+        (e.g., fog events where visibility $\le 0.8$ km). Must mirror the exact structure
         and period sequence of `results_high`.
     period_names : list of str
-        Chronological titles or descriptors for each tracking period. The last item in this list 
+        Chronological titles or descriptors for each tracking period. The last item in this list
         is assumed to represent the integrated "Entire Cruise" evaluation window.
     model_style_map : dict
-        Mapping registry where keys are string identities of the models/TAF interpretive choices 
-        (matching the DataFrame index names) and values are matplotlib-compatible color strings 
+        Mapping registry where keys are string identities of the models/TAF interpretive choices
+        (matching the DataFrame index names) and values are matplotlib-compatible color strings
         or hex codes.
     all_periods : bool, default=True
         Controls the grid geometry of the generated canvas:
-        - If True: Compiles a publication-ready vertical $4 \times 2$ matrix page. Row 0 tracks 
+        - If True: Compiles a publication-ready vertical $4 \times 2$ matrix page. Row 0 tracks
           the "Entire Cruise" with reinforced black framing, while rows 1-3 track specific sub-periods.
-        - If False: Compiles a compact, horizontal $1 \times 2$ matrix panel containing exclusively 
+        - If False: Compiles a compact, horizontal $1 \times 2$ matrix panel containing exclusively
           the integrated "Entire Cruise" summary benchmarks.
     insets : bool, default=True
         Controls whether to plot insets in the subplots or not.
     plot_halves : bool, default=True
         Controls whether to plot 1st/2nd halves for each periods or not (markers "1" and "2")
     height_in : float, optional
-        Figure height in inches. Defaults: 9.2 (all_periods) / 3.9. The 1x2 figure is 190 mm wide.
+        Figure height in inches. Defaults: 9.2 (all_periods) / 3.9. The panel size of the 4 x 2 figure is limited by
+        this height (panels are square), so a taller figure gives larger panels.
     width_mm : float, optional
-        Only for all_periods=True. By default the figure width is set by the square panels (+ legend);
-        pass e.g. 190 to force that width (the panel block is then centred).
+        Figure width in mm (default 190, i.e. `FULL_WIDTH_MM`).
+    legend_loc : {'right', 'bottom', 'auto'}, default='right'
+        Only for all_periods=True. Where the legend + CSI colourbar go: 'bottom' = strip below the panels
+        (colourbar on top of the legend, both centred under the panels; the legend text and the gap
+        between the two panel columns are adjusted so that the legend is as wide as the panels),
+        'right' = column to the right of the panels, 'auto' = whichever allows the larger panels.
+    panel_aspect : float or None, default=1.2
+        Only for all_periods=True. Panel width / height. 1.0 = square, 1.2 = slightly wider than tall (as large as the page height allows, the
+        block is then centred if the figure is wider). A larger value (e.g. 1.3) makes the panels wider to use more
+        of the page width; None fills the full width (panels as wide as possible).
 
     Returns
     -------
     fig : matplotlib.figure.Figure
         The initialized figure handle containing the formatted performance grid layout.
     plot_axs : numpy.ndarray
-        A 2D array of matplotlib.axes.Axes objects containing only the verification plot panels, 
+        A 2D array of matplotlib.axes.Axes objects containing only the verification plot panels,
         cleared of the trailing dedicated colorbar axis geometry.
     """
+
+    # Compact mode (multi-row figure): fewer repeated labels, smaller symbols, one shared colorbar.
+    compact = all_periods
+    fig_w_in = (width_mm or FULL_WIDTH_MM) * MM
 
     # Helper function to handle nans
     # Convert POD/FAR metrics to coordinates on the performance diagram.
@@ -1153,7 +1171,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
         sr_plot = 1.0 - far_plot
 
         return sr_plot, pod_plot
-        
+
     # Create markers for different data halves (Assumes get_text_marker is defined)
     my_marker_1 = get_text_marker("1")
     my_marker_2 = get_text_marker("2")
@@ -1178,25 +1196,21 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
     # Dynamically determine rows based on display scope
     n_rows = 4 if all_periods else 1
 
-    if all_periods:    
-        fig, axs = plt.subplots(
-            n_rows, 3,
-            figsize=(FULL_WIDTH_MM * MM, height_in or 9.2),
-            gridspec_kw={
-                'width_ratios': [1, 1, 0.035],
-                'hspace': 0.25,
-            }
-        )
+    if all_periods:
+        # Panels are placed by hand later on (physical units, measured text extents), so just create them.
+        fig = plt.figure(figsize=(fig_w_in, height_in or 9.2))
+        plot_axs = np.array([[fig.add_axes([0.1, 0.1, 0.3, 0.3]) for _ in range(2)] for _ in range(n_rows)])
+        cbar_axs = None
     else:
         # A 1x3 configuration preserves identical plot dimensions across both columns
-        fig, axs = plt.subplots(n_rows, 3, figsize=(FULL_WIDTH_MM * MM, height_in or 3.9),
+        fig, axs = plt.subplots(n_rows, 3, figsize=(fig_w_in, height_in or 3.9),
                                 gridspec_kw={'width_ratios': [1, 1, 0.04]})
         # Force 2D structure for uniform downstream indexing layout matching
         axs = axs.reshape(1, 3)
+        plot_axs = axs[:, :2]   # 1x2 array for your performance plots
+        cbar_axs = axs[:, 2]    # Length 1 array for the colorbar
 
     contour_mappable = None
-    plot_axs = axs[:, :2]   # 4x2 or 1x2 array for your performance plots
-    cbar_axs = axs[:, 2]    # Length 4 or Length 1 array for colorbars
 
     # Inset axis configurations mapped to row indices
     inset_configs_high = {
@@ -1215,7 +1229,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
 
     reordered_high = [results_high[-1]] + results_high[:-1]
     reordered_low  = [results_low[-1]] + results_low[:-1]
-    
+
     if all_periods:
         reordered_periods = [period_names[-1]] + period_names[:-1]
         panel_labels = [['a', 'b'], ['c', 'd'], ['e', 'f'], ['g', 'h']]
@@ -1225,44 +1239,243 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
 
     data_sources = [reordered_low, reordered_high]
 
-    legend_elements = []
+    # ------------------------------------------------------------------ #
+    # Pass 1: panel furniture (background, titles, ticks, labels) - no data yet.
+    # Doing this first lets the layout be fitted to the real text sizes before the insets are sized.
+    # ------------------------------------------------------------------ #
+    for i, p_name in enumerate(reordered_periods):
+        for j in range(2):
+            ax = plot_axs[i, j]
+
+            if i == 0 and compact:
+                for spine in ax.spines.values():
+                    spine.set_linewidth(1.2)
+                    spine.set_color('black')
+                    spine.set_zorder(10)
+
+            contour_mappable = draw_perf_background(ax, grid_data, line_w=BIAS_LINEWIDTH, line_alpha=0.5, contour_alpha=0.2, show_text=True,
+                                                    label_top=(i == 0 or not compact), label_right=(j == 1 or not compact),
+                                                    label_size=(plt.rcParams['font.size'] - 1) if compact else None)
+            draw_hatching(ax, alpha=0.7, borders=True)
+
+            col_suffix = "Windows of opportunity" if j == 1 else "Low visibility events"
+            p_letter = panel_labels[i][j]
+
+            # Centered period title above each panel (top row: extra room for the bias labels).
+            ax.set_title(p_name, loc="center", pad=15 if i == 0 else 8, fontweight="normal", fontsize=FONT_TITLE)
+
+            # Panel identifier inside the axes, at the upper-left.
+            ax.text(0.055, 0.95, f"{p_letter})", transform=ax.transAxes, ha="left", va="top",
+                    fontsize=FONT_PANEL_LABEL, fontweight="bold",
+                    bbox=dict(boxstyle="square,pad=0.2", facecolor="white", edgecolor="none", alpha=0.9),
+                    zorder=20)
+
+            # Column descriptor above the first row.
+            if i == 0:
+                ax.annotate(col_suffix, xy=(0.5, 1.0), xycoords="axes fraction", xytext=(0, 29),
+                            textcoords="offset points", ha="center", va="bottom",
+                            fontsize=FONT_TITLE, fontweight="bold")
+
+            ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.02)
+            ax.grid(True, linestyle=':', alpha=0.4)
+
+    # Explicit ticks on every main panel; numbers only on the bottom row (x) and left column (y).
+    for i in range(n_rows):
+        for j in range(2):
+            ax_ = plot_axs[i, j]
+            ax_.set_xticks([0, 0.25, 0.5, 0.75, 1.0]); ax_.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+            ax_.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+            ax_.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+            ax_.tick_params(axis="both", bottom=True, left=True, labelbottom=(i == n_rows - 1), labelleft=(j == 0),
+                            direction="out", length=3.0, width=0.6, labelsize=FONT_TICK)
+    for j in range(2):
+        plot_axs[-1, j].set_xlabel("Success Ratio (1 - FAR)", fontsize=FONT_AXIS_LABEL)
+    if not all_periods:
+        plot_axs[0, 0].set_ylabel("Probability of Detection (POD)", fontsize=FONT_AXIS_LABEL)   # 4x2: shared label, added below
+
+    # ------------------------------------------------------------------ #
+    # Legend (built from the style map, so that it can be measured before the layout is fitted)
+    # ------------------------------------------------------------------ #
+    model_entries = []
+    for model_name, color in model_style_map.items():
+        # low-visibility column naming/colours (the legend sits next to column 0)
+        if model_name == "Ens_P20":
+            model_name = "Ens_Pessimistic"
+        elif model_name == "Ens_P80":
+            model_name = "Ens_Optimistic"
+        model_entries.append(Line2D([0], [0], color="none", markerfacecolor=color, label=model_name, marker=group_marker(model_name), markeredgecolor='black', markeredgewidth=0.4, markersize=7 if model_name == "Persistence" else 4.5))
+
+    window_entries = [Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.6, label='Full window metric', markersize=4.5)]
+    if plot_halves:
+        window_entries.extend([
+            Line2D([0], [0], color='none', marker=my_marker_1, markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.5, label='First half window (1)', markersize=7, alpha=1),
+            Line2D([0], [0], color='none', marker=my_marker_2, markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.5, label='Second half window (2)', markersize=7, alpha=1),
+        ])
+    bias_entry = Line2D([0], [0], color='gray', linestyle='--', linewidth=0.8, label='Frequency bias')
+    blank = lambda: Line2D([0], [0], color='none', label='')
+
+    def build_legend(variant, fs):
+        """(handles, kwargs) of the legend for the given placement variant."""
+        if variant == 'right':       # one column
+            return (model_entries + window_entries + [bias_entry],
+                    dict(ncols=1, fontsize=fs, labelspacing=0.45, borderpad=0.6, handletextpad=0.5,
+                         handlelength=1.4, loc='upper left', frameon=True, borderaxespad=0))
+        # 'bottom': 4 columns x 4 rows: models in groups of three (one column each), then full/1/2 + bias.
+        cols = [model_entries[k:k + 3] for k in range(0, len(model_entries), 3)] + [window_entries + [bias_entry]]
+        n_leg_rows = max(len(c) for c in cols)
+        handles = [h_ for c in cols for h_ in c + [blank() for _ in range(n_leg_rows - len(c))]]
+        return (handles, dict(ncols=len(cols), fontsize=fs, labelspacing=0.3, columnspacing=1.0, handletextpad=0.3,
+                              borderpad=0.4, handlelength=1.3, markerscale=0.9, loc='lower center', frameon=True,
+                              borderaxespad=0))
+
+    cbar_ax = None
+    if compact:
+        W, H = fig.get_size_inches()
+        rend = fig.canvas.get_renderer()
+        dpi = fig.dpi
+        pad = 0.03                                                    # inches kept free around everything
+
+        ylab = fig.text(0.0, 0.5, 'Probability of Detection (POD)', rotation=90, ha='left', va='center',
+                        fontsize=FONT_AXIS_LABEL)
+        ylab_w = ylab.get_window_extent(rend).width / dpi
+
+        def legend_size(variant, fs):
+            handles, kw = build_legend(variant, fs)
+            tmp = fig.legend(handles=handles, **kw)
+            ext = tmp.get_window_extent(rend)
+            tmp.remove()
+            return ext.width / dpi, ext.height / dpi
+
+        def panel_wh(avail_h, avail_w):
+            """Panel (width, height) in inches from the free height / width (aspect = w/h, None = fill the width)."""
+            if panel_aspect is None:
+                return avail_w / 2, avail_h / n_rows
+            ph_ = min(avail_h / n_rows, avail_w / (2 * panel_aspect))
+            return panel_aspect * ph_, ph_
+
+        def place(pw_, ph_, ml, mt, gx, gy_eff):
+            y_top = H - mt
+            for i in range(n_rows):
+                y0 = y_top - ph_
+                for j in range(2):
+                    plot_axs[i, j].set_position([(ml + j * (pw_ + gx)) / W, y0 / H, pw_ / W, ph_ / H])
+                y_top = y0 - (gy_eff[i] if i < n_rows - 1 else 0)
+
+        def fit(variant):
+            """Square panels as large as the page allows, margins = measured overhang of tick labels, titles, ..."""
+            fs = FONT_LEGEND
+            leg_w, leg_h = legend_size(variant, fs)
+            if variant == 'bottom':
+                # the legend must fit the figure width
+                while leg_w > W - 2 * pad - 0.1 and fs > 5:
+                    fs -= 0.25
+                    leg_w, leg_h = legend_size(variant, fs)
+                strip_h, side_w = leg_h + 0.50, 0.0                   # below the x label: legend + colourbar (stacked)
+            else:
+                strip_h, side_w = 0.0, leg_w + 0.30                   # legend column right of the panels
+            ml, mr, mt, mb = 0.5, 0.3, 0.6, 0.45
+            gx, gy = 0.1, [0.2] * (n_rows - 1)
+            for _ in range(3):
+                pw_, ph_ = panel_wh(H - mt - mb - strip_h - sum(gy), W - ml - mr - gx - side_w)
+                place(pw_, ph_, ml, mt, gx, gy)
+                ovh = np.zeros((n_rows, 2, 4))                        # overhang (in) left, right, bottom, top
+                for i in range(n_rows):
+                    for j in range(2):
+                        bb = plot_axs[i, j].get_window_extent(rend)
+                        tb = plot_axs[i, j].get_tightbbox(rend)
+                        ovh[i, j] = [(bb.x0 - tb.x0) / dpi, (tb.x1 - bb.x1) / dpi,
+                                     (bb.y0 - tb.y0) / dpi, (tb.y1 - bb.y1) / dpi]
+                ml = pad + ylab_w + 0.04 + ovh[:, 0, 0].max()
+                mr = pad + ovh[:, 1, 1].max()
+                gx = ovh[:, 0, 1].max() + ovh[:, 1, 0].max() + 0.07
+                gy = [ovh[i, :, 2].max() + ovh[i + 1, :, 3].max() + 0.05 for i in range(n_rows - 1)]
+                mt = pad + ovh[0, :, 3].max()
+                mb = pad + ovh[-1, :, 2].max()
+            pw_, ph_ = panel_wh(H - mt - mb - strip_h - sum(gy), W - ml - mr - gx - side_w)
+            return dict(variant=variant, s=pw_ * ph_, pw=pw_, ph=ph_, ml=ml, mr=mr, mt=mt, mb=mb, gx=gx, gy=gy, ovh=ovh, fs=fs,
+                        leg_w=leg_w, leg_h=leg_h, strip_h=strip_h, side_w=side_w)
+
+        if legend_loc == 'auto':
+            fits = [fit('right'), fit('bottom')]
+            F = max(fits, key=lambda f: f['s'] + (1e-6 if f['variant'] == 'right' else 0))   # larger panel area; ties -> right
+        else:
+            F = fit(legend_loc)
+        variant, pw_, ph_, ml, mt, mb, gx, ovh = F['variant'], F['pw'], F['ph'], F['ml'], F['mt'], F['mb'], F['gx'], F['ovh']
+        leg_w, leg_h = F['leg_w'], F['leg_h']
+        if variant == 'bottom':
+            # balance legend and panels: shrink the legend text a bit and/or open the gap between the two panel columns
+            fs_, span0 = F['fs'], 2 * pw_ + gx
+            while leg_w > span0 + 0.30 and fs_ > 6.5:
+                fs_ -= 0.25
+                leg_w, leg_h = legend_size('bottom', fs_)
+            gx += min(max(leg_w - span0, 0.0), 0.30)
+            F['fs'] = fs_
+
+        # spare height (if width-limited) goes into the row gaps; spare width centres the panel block (bottom variant)
+        extra = (H - mt - mb - F['strip_h'] - n_rows * ph_ - sum(F['gy'])) / (n_rows - 1)
+        gy = [g + extra for g in F['gy']]
+        x_off = 0.0
+        if variant == 'bottom':
+            x_off = max((W - (ml + 2 * pw_ + gx + F['mr'] + F['side_w'])) / 2, 0)
+        place(pw_, ph_, ml + x_off, mt, gx, gy)
+        panel_w_mm, panel_h_mm = pw_ / MM, ph_ / MM
+        y_bottom = H - mt - n_rows * ph_ - sum(gy)
+
+        # y label centred on the panel block
+        ylab.set_x((x_off + pad) / W)
+        ylab.set_y((y_bottom + (H - mt - y_bottom) / 2) / H)
+
+        handles, kw = build_legend(variant, F['fs'])
+        if variant == 'right':
+            # column centred in the space right of the panels: legend on top, vertical CSI colourbar level with the last row
+            x_free0 = ml + 2 * pw_ + gx + ovh[:, 1, 1].max()
+            col_x = x_free0 + 0.3 + 0.5 * max(W - pad - leg_w - x_free0 - 0.3, 0)
+            kw.update(bbox_to_anchor=(col_x / W, (H - mt) / H))
+            fig.legend(handles=handles, **kw)
+            cbar_ax = fig.add_axes([col_x / W, y_bottom / H, 0.13 / W, (2 * ph_ + gy[-1]) / H])   # two panels high
+        else:
+            # strip below the panels: legend (centred, bottom) with the horizontal CSI colourbar centred above it
+            x_c = x_off + ml + (2 * pw_ + gx) / 2                      # centre of the two panel columns
+            kw.update(bbox_to_anchor=(x_c / W, pad / H), bbox_transform=fig.transFigure)
+            fig.legend(handles=handles, **kw)
+            cb_w, cb_h = min(2.6, 0.6 * leg_w), 0.10
+            cb_y0 = pad + leg_h + 0.08 + 0.17                          # tick labels hang below the bar
+            cbar_ax = fig.add_axes([(x_c - cb_w / 2) / W, cb_y0 / H, cb_w / W, cb_h / H])
+    else:
+        panel_w_mm, panel_h_mm = 80.0, 80.0                            # (only used for the inset margins below)
+
+    # ------------------------------------------------------------------ #
+    # Pass 2: insets and data
+    # ------------------------------------------------------------------ #
     for i, p_name in enumerate(reordered_periods):
         for j in range(2):
             ax = plot_axs[i, j]
             is_high_thresh_col = (j == 1)
-            
-            results = data_sources[j][i] 
-            splits = results['splits']
 
-            if i == 0 and all_periods:
-                for spine in ax.spines.values():
-                    spine.set_linewidth(1.2)
-                    spine.set_color('black')       
-                    spine.set_zorder(10)           
-            
-            contour_mappable = draw_perf_background(ax, grid_data, line_w=BIAS_LINEWIDTH, line_alpha=0.5, contour_alpha=0.2, show_text=True,
-                                                    label_top=(i == 0 or not all_periods), label_right=(j == 1 or not all_periods),
-                                                    label_size=(plt.rcParams['font.size'] - 1) if all_periods else None)
+            results = data_sources[j][i]
+            splits = results['splits']
 
             # Generate and configure Inset Axis
             target_axs = [ax]
-            draw_hatching(ax, alpha=0.7, borders=True)
             cfg = inset_configs_high[i] if is_high_thresh_col else inset_configs_low[i]
             if insets:
                 if cfg["bounds"] is not None:
                     # leave room (inside the parent axes) for the inset's own tick labels
                     bx, by, bw, bh = cfg['bounds']
-                    dx, dy = (0.12, 0.07) if not all_periods else (0.10, 0.09)
+                    if compact:   # margins in physical units (4.4 x 3.9 mm), so they do not stretch with the panel
+                        dx, dy = 4.4 / panel_w_mm, 3.9 / panel_h_mm
+                    else:
+                        dx, dy = (0.12, 0.07)
                     bx, bw = bx + dx, max(bw - dx, 0.15)
                     by, bh = by + dy, max(bh - dy, 0.15)
                     ax_ins = ax.inset_axes([bx, by, bw, bh])
                     ax_ins.set_xlim(cfg['xlim'])
                     ax_ins.set_ylim(cfg['ylim'])
                     ax_ins.set_aspect('auto')
-                    
-                    ax_ins.xaxis.set_major_locator(MaxNLocator(nbins=2 if all_periods else 3))
+
+                    ax_ins.xaxis.set_major_locator(MaxNLocator(nbins=2 if compact else 3))
                     ax_ins.yaxis.set_major_locator(MaxNLocator(nbins=3))
-                    ax_ins.tick_params(axis='both', which='major', labelsize=FONT_TICK-1, length=2.5, width=0.6,
+                    ax_ins.tick_params(axis='both', which='major', labelsize=FONT_TICK - 1, length=2.5, width=0.6,
                                        pad=1.5, color='0.3', direction='out', bottom=True, left=True)   # seaborn style hides ticks by default
                     draw_hatching(ax_ins)
                     draw_perf_background(ax_ins, grid_data, line_w=INSET_BIAS_LINEWIDTH, line_alpha=0.3, contour_alpha=0.15, show_text=False)
@@ -1286,7 +1499,7 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
                         pt_2nd  = metric_row_to_plot_point(row_2nd)
 
                         mrkr = group_marker(model_name)
-                        k_sz = 1 if all_periods else 1.25
+                        k_sz = 1 if compact else 1.25
                         sz = 22 * k_sz * (2.0 if model_name == "Persistence" else 1.0)   # star glyph looks small otherwise
                         sz_digit = 55 * k_sz
 
@@ -1317,218 +1530,31 @@ def plot_multi_period_performance_matrix(results_high, results_low, period_names
 
                                 t_ax.plot([pt_1st[0], pt_full[0], pt_2nd[0]], [pt_1st[1], pt_full[1], pt_2nd[1]],
                                       color=color, linestyle='-', linewidth=0.6, alpha=0.45, zorder=3)
-                    # Legend
-                    if j==0 and i==0:
-                        legend_elements.append(Line2D([0], [0], color="none", markerfacecolor=color, label=model_name, marker=group_marker(model_name), markeredgecolor='black', markeredgewidth=0.4, markersize=7 if model_name == "Persistence" else 4.5))
 
-            col_suffix = (
-                "Windows of opportunity"
-                if is_high_thresh_col
-                else "Low visibility events"
-            )
-            p_letter = panel_labels[i][j]
-
-            # Centered period title above each panel.
-            ax.set_title(
-                p_name,
-                loc="center",
-                pad=8,
-                fontweight="normal",
-                fontsize=FONT_TITLE,
-            )
-
-            # Panel identifier inside the axes, at the upper-left.
-            ax.text(
-                0.055, 0.95, f"{p_letter})",
-                transform=ax.transAxes,
-                ha="left", va="top",
-                fontsize=FONT_PANEL_LABEL,
-                fontweight="bold",
-                bbox=dict(
-                    boxstyle="square,pad=0.2",
-                    facecolor="white",
-                    edgecolor="none",
-                    alpha=0.9,
-                ),
-                zorder=20,
-            )
-
-            # Keep the column descriptor above the first row.
-            if i == 0:
-                ax.annotate(
-                    col_suffix,
-                    xy=(0.5, 1.0),
-                    xycoords="axes fraction",
-                    xytext=(0, 27),
-                    textcoords="offset points",
-                    ha="center", va="bottom",
-                    fontsize=FONT_TITLE,
-                    fontweight="bold",
-                )
-
-            ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.02)
-            ax.grid(True, linestyle=':', alpha=0.4)
-
-
-    # Dynamic label placement
-    # Explicit ticks on every main panel.
-    major_ticks = [0, 0.25, 0.5, 0.75, 1.0]
-
-    for i in range(n_rows):
-        for j in range(2):
-            ax_ = plot_axs[i, j]
-
-            ax_.xaxis.set_major_formatter(
-                FuncFormatter(lambda v, _: f"{v:g}")
-            )
-            ax_.yaxis.set_major_formatter(
-                FuncFormatter(lambda v, _: f"{v:g}")
-            )
-
-            # Keep tick marks on every panel.
-            # Show x-axis numbers only on the bottom row.
-            # Show y-axis numbers only in the left column.
-            ax_.tick_params(
-                axis="both",
-                bottom=True,
-                left=True,
-                labelbottom=(i == n_rows - 1),
-                labelleft=(j == 0),
-                direction="out",
-                length=3.0,
-                width=0.6,
-                labelsize=FONT_TICK,
-            )
-
-    # X-axis labels on the bottom row.
-    for j in range(2):
-        plot_axs[-1, j].set_xlabel(
-            "Success Ratio (1 - FAR)",
-            fontsize=FONT_AXIS_LABEL,
-        )
-
-    # Y-axis labels: shared in the 4x2 layout, individual in the 1x2 layout.
-    if all_periods:
-        fig.supylabel(
-            "Probability of Detection (POD)",
-            x=0.012,
-            fontsize=FONT_AXIS_LABEL,
-        )
+    # ------------------------------------------------------------------ #
+    # Colourbar + legend (non-compact figure keeps its own colourbar axis and tight_layout)
+    # ------------------------------------------------------------------ #
+    if compact:
+        if variant == 'right':
+            cb = fig.colorbar(contour_mappable, cax=cbar_ax, orientation='vertical')
+            cbar_ax.set_title('CSI', loc='left', pad=4, fontsize=FONT_AXIS_LABEL)
+        else:
+            cb = fig.colorbar(contour_mappable, cax=cbar_ax, orientation='horizontal')
+            cbar_ax.set_ylabel('CSI', rotation=0, ha='right', va='center', labelpad=4, fontsize=FONT_AXIS_LABEL)
+        cb.ax.tick_params(length=2, pad=1.5, labelsize=FONT_TICK)
     else:
         for i in range(n_rows):
-            plot_axs[i, 0].set_ylabel(
-                "Probability of Detection (POD)",
-                fontsize=FONT_AXIS_LABEL,
-            )
-
-
-    if plot_halves:
-        legend_elements.extend([
-            Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.6, label='Full window metric', markersize=4.5),
-            Line2D([0], [0], color='none', marker=my_marker_1, markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.5, label='First half window (1)', markersize=7, alpha=1),
-            Line2D([0], [0], color='none', marker=my_marker_2, markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.5, label='Second half window (2)', markersize=7, alpha=1),
-        ])
-    else:
-        legend_elements.extend([
-                    Line2D([0], [0], color='none', marker='o', markerfacecolor='white', markeredgecolor='black', markeredgewidth=0.6, label='Full window metric', markersize=4.5),
-                ])
-
-    legend_elements.append(Line2D([0], [0], color='gray', linestyle='--', linewidth=0.8,
-                                  label='Frequency bias'))
-
-    if all_periods:
-        for cax in cbar_axs:                      # horizontal colorbar is created below, after the layout
-            cax.remove()
-    else:
-        for i in range(n_rows):
-            cbar = fig.colorbar(contour_mappable, cax=cbar_axs[i])
-            cbar.set_label('CSI')
-            cbar.ax.tick_params(labelsize=FONT_TICK)
-
-    # Legend outside the panels, at the bottom of the figure (reserve room for it, then tight_layout the rest)
-    # 3 rows; pad with blank entries so that the column groups (models | full/1/2 | bias) stay together
-    n_pad = (-len(legend_elements)) % 3
-    legend_elements += [Line2D([0], [0], color='none', label='') for _ in range(n_pad)]
-    leg_kw = dict(loc='lower center', ncols=len(legend_elements) // 3, frameon=True,
-                  handletextpad=0.4, columnspacing=1.5, borderaxespad=0.2)
-    if all_periods:   # smaller legend in the multi-row figure
-        leg_kw.update(fontsize=FONT_LEGEND, markerscale=0.85, labelspacing=0.25,
-                      columnspacing=0.9, handletextpad=0.25, borderpad=0.35, handlelength=1.2)
-    leg = fig.legend(handles=legend_elements, **leg_kw)
-    fig.canvas.draw()
-    leg_h = leg.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
-    if all_periods:
-        cb_block = 0.40 / fig.get_figheight()          # room for the horizontal colorbar above the legend
-        fig.tight_layout(rect=(0.025, leg_h + 0.005 + cb_block, 1, 1), w_pad=0.2, h_pad=0.2)   # tight gaps between panels
-    else:
-        fig.tight_layout(rect=(0, leg_h + 0.005, 1, 1))
-    if all_periods:
-        # Square panels. tight_layout leaves wide rectangles (uniform column gap, full-width columns), so
-        # re-place everything in inches: side = row height, block = y-label | panels | bias labels | colorbar.
-        # The figure is then resized to fit the block (or to width_mm, with the block centred).
-        W, H = fig.get_size_inches()
-        gap, lab_w = 0.14, 0.38                                                  # inches
-        l0, r1 = plot_axs[0, 0].get_position(), plot_axs[0, 1].get_position()
-        side = min(min(plot_axs[i, 0].get_position().height for i in range(n_rows)) * H,
-                   ((r1.x1 - l0.x0) * W - gap) / 2)
-        r_ = fig.canvas.get_renderer()
-        tick_w = (plot_axs[0, 0].get_window_extent(r_).x0 - plot_axs[0, 0].get_tightbbox(r_).x0) / fig.dpi
-        left = tick_w + 0.16                                                     # tick labels + y-label, tight
-        content = left + 2 * side + gap + lab_w + 0.05
-        # shrink the legend text until the legend is no wider than the two panels (+ gap)
-        target_w = 2 * side + gap
-        fs = leg_kw['fontsize']
-        while True:
-            leg_w = leg.get_window_extent(r_).width / fig.dpi                    # inches
-            if leg_w <= target_w or fs <= 4.5:
-                break
-            fs -= 0.25
-            leg.remove()
-            leg_kw.update(fontsize=fs)
-            leg = fig.legend(handles=legend_elements, **leg_kw)
-            fig.canvas.draw()
-        leg_h = leg.get_window_extent(r_).height / fig.bbox.height
-        W_new = (width_mm * MM) if width_mm else max(content, leg_w) + 0.1
-        off = (W_new - content) / 2                                              # centre the block
-        old_pos = [(plot_axs[i, 0].get_position(), plot_axs[i, 1].get_position()) for i in range(n_rows)]
-        fig.set_size_inches(W_new, H)
-
-        # Reposition square panels, preserving row spacing but shifting the grid upward.
-        top_shift = 0.0  # inches; increase to move panels farther upward
-
-        for i, (pl, pr) in enumerate(old_pos):
-            y0 = pl.y0 + (pl.height - side / H) / 2 + top_shift / H
-            plot_axs[i, 0].set_position([
-                (off + left) / W_new, y0, side / W_new, side / H
-            ])
-            plot_axs[i, 1].set_position([
-                (off + left + side + gap) / W_new, y0, side / W_new, side / H
-            ])
+            cb_ = fig.colorbar(contour_mappable, cax=cbar_axs[i])
+            cb_.set_label('CSI')
+            cb_.ax.tick_params(labelsize=FONT_TICK)
+        # Legend outside the panels, at the bottom of the figure (reserve room for it, then tight_layout the rest)
+        legend_elements = model_entries + window_entries + [bias_entry]
+        legend_elements += [blank() for _ in range((-len(legend_elements)) % 3)]
+        leg = fig.legend(handles=legend_elements, loc='lower center', ncols=len(legend_elements) // 3, frameon=True,
+                         handletextpad=0.4, columnspacing=1.5, borderaxespad=0.2)
         fig.canvas.draw()
-
-        print("After repositioning:")
-        for i in range(n_rows):
-            pos = plot_axs[i, 0].get_position()
-            print(f"Row {i}: bottom={pos.y0:.3f}, top={pos.y1:.3f}")
-        # print("Figure height:", H)
-        # for i in range(n_rows):
-        #     pos = plot_axs[i, 0].get_position()
-        #     print(
-        #         f"Row {i}: bottom={pos.y0:.3f}, "
-        #         f"top={pos.y1:.3f}, height={pos.height:.3f}"
-        #     )
-
-        fig._supylabel.set_x((off + 0.01) / W_new)
-        # one shared, horizontal CSI colorbar between the x labels and the legend
-        blk = 2 * side + gap
-        cax = fig.add_axes([(off + left + 0.2 * blk) / W_new, leg_h + 0.005 + 0.2 / H, 0.6 * blk / W_new, 0.10 / H])
-        fig.colorbar(contour_mappable, cax=cax, orientation='horizontal')
-        cax.set_ylabel('CSI', rotation=0, ha='right', va='center', labelpad=4)
-        cax.tick_params(labelsize=FONT_TICK)
-
-    if not all_periods:
-        fig.set_size_inches(FULL_WIDTH_MM * MM, fig.get_figheight(), forward=True)
-
+        leg_h = leg.get_window_extent(fig.canvas.get_renderer()).height / fig.bbox.height
+        fig.tight_layout(rect=(0, leg_h + 0.005, 1, 1))
     return fig, plot_axs
 
 # ================ #

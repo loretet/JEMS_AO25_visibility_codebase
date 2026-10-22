@@ -240,7 +240,7 @@ for f,flag in enumerate([True, False]):
         all_periods=flag,
         insets=True,
         plot_halves=True,
-        width_mm = [140,None][f]
+        width_mm = [190,None][f]
     )
     # Saving the full figure for the paper is tricky. Special treatment needed
     if flag==True:
@@ -248,7 +248,7 @@ for f,flag in enumerate([True, False]):
         fig.canvas.draw()
         # Keep the full figure width; crop 1.0 inch from the top.
         W, H = fig.get_size_inches()
-        crop_top = 0.5
+        crop_top = 0.0
         bbox = Bbox.from_extents(0, 0, W, H - crop_top)
         for fmt in ["png", "pdf"]:
             output_path = os.path.join(
