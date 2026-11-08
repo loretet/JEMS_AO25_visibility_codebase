@@ -259,6 +259,7 @@ for date in pd.date_range('2025-08-12', '2025-09-15', freq='1D'):
     plt.legend(ncol=3, loc='upper left', bbox_to_anchor=(-0.02, 1.25))
     if CONFIG['save_figures']:
         plt.savefig(f'{plot_dir}/obs_processing_reducedSet_{date.strftime("%Y-%m-%d")}.png', bbox_inches='tight')
+        plt.savefig(f'{plot_dir}/obs_processing_reducedSet_{date.strftime("%Y-%m-%d")}.pdf', bbox_inches='tight')
     plt.show()
     plt.close()
 
@@ -299,6 +300,7 @@ if not preprocess_to_clean_1_min:
         plt.legend(ncol=2, loc='upper left', bbox_to_anchor=(-0.02, 1.25))
         if CONFIG['save_figures']:
             plt.savefig(f'{plot_dir}/obs_processing_PWD_{date.strftime("%Y-%m-%d")}.png', bbox_inches='tight')
+            plt.savefig(f'{plot_dir}/obs_processing_PWD_{date.strftime("%Y-%m-%d")}.pdf', bbox_inches='tight')
         plt.show()
         plt.close()
 
@@ -469,8 +471,10 @@ if show_percentage:
 if CONFIG['save_figures']:
     if show_percentage:
         plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.png', dpi=300, bbox_inches='tight')
+        plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing_percentage.pdf', dpi=300, bbox_inches='tight')
     else:
         plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.png', dpi=300, bbox_inches='tight')
+        plt.savefig(plot_dir + '/visibility_category_counts_obsProcessing.pdf', dpi=300, bbox_inches='tight')
 
 plt.show()
 plt.close()

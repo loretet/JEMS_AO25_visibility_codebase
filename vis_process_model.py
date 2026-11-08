@@ -73,6 +73,7 @@ plt.legend()
 # plt.suptitle('Extinction coefficient parameterizations for different hydrometeors')
 
 plt.savefig(plotdir + '/extinction_coefficient_parametrizations.png', bbox_inches='tight')
+plt.savefig(plotdir + '/extinction_coefficient_parametrizations.pdf', bbox_inches='tight')
 
 
 # %% [markdown]
@@ -129,6 +130,19 @@ plt.ylabel('Height (m)')
 plt.title('Height of Model Level Centers')
 
 plt.savefig(plotdir + '/height_of_lowest_model_levels.png', bbox_inches='tight')
+plt.show()
+plt.close()
+
+# Inspect the heights of the model levels used in the low-level averaging.
+ds = ds.assign_coords(halflevel=np.arange(74, 139))
+for i in range(80,138):
+    ds.z_half.sel(halflevel=i+1).plot(color='k', linestyle=':', lw=1, alpha=0.6)
+    p = ds.z.sel(level=i).plot(label=f'level {i}')
+plt.legend()
+plt.ylabel('Height (m)')
+plt.title('Height of Model Level Centers')
+
+plt.savefig(plotdir + '/height_of_lower_model_levels.png', bbox_inches='tight')
 plt.show()
 plt.close()
 
@@ -263,8 +277,10 @@ plt.axhline(obs_counts[labels[2]], xmin=0.68, xmax=0.98, color='grey', lw=1, ls=
 
 if show_percentage:
     plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange_percentage.png', dpi=300, bbox_inches='tight')
+    plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange_percentage.pdf', dpi=300, bbox_inches='tight')
 else:
     plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange.png', dpi=300, bbox_inches='tight')
+    plt.savefig(plotdir + '/visibility_category_counts_lowLvlMeanRange.pdf', dpi=300, bbox_inches='tight')
 
 
 

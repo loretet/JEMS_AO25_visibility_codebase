@@ -251,6 +251,9 @@ for i, chunk in enumerate(time_chunks):
 plot_name = f'visibility_timeseries_flightwindows.png'
 print(f'Saving plot to: {plotdir}{plot_name}')
 plt.savefig(f'{plotdir}{plot_name}', dpi=300, bbox_inches='tight')
+plot_name = f'visibility_timeseries_flightwindows.pdf'
+print(f'Saving plot to: {plotdir}{plot_name}')
+plt.savefig(f'{plotdir}{plot_name}', dpi=300, bbox_inches='tight')
 # %%
 
 
@@ -292,7 +295,7 @@ def read_sic(file):
 ds_ice = read_sic(CONFIG['paths']['sea_ice'])
 
 
-p_path = ax.pcolormesh(ds_ice.x, ds_ice.y, ds_ice.z, transform=ccrs.PlateCarree(), cmap='Blues_r', vmin=0, vmax=100, zorder=0)
+p_path = ax.pcolormesh(ds_ice.x, ds_ice.y, ds_ice.z, transform=ccrs.PlateCarree(), cmap='Blues_r', vmin=0, vmax=100, zorder=0, rasterized=True)
 
 plt.colorbar(p_path, label='Sea Ice Concentration, 2025-08-16 [%]')
 
@@ -340,6 +343,9 @@ ax.set_boundary(circle, transform=ax.transAxes)
 
 
 fname = f'shiptrack_daily_annotations_ice.png'
+
+plt.savefig(plotdir+fname, bbox_inches='tight', dpi=300)
+fname = f'shiptrack_daily_annotations_ice.pdf'
 
 plt.savefig(plotdir+fname, bbox_inches='tight', dpi=300)
 plt.show()
