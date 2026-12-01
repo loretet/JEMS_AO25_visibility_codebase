@@ -26,7 +26,7 @@ Verification uses an 800 m threshold (contingency table, POD, FAR, bias, CSI, ET
 | PWD22 visibility observations | Bolin Centre Database, https://doi.org/10.17043/oden-ao-2025-present-weather-1 |
 | All other input data and the derived files | Zenodo, [DOI — to be added] |
 
-No data are stored in this repository. The scripts expect the data in a local `data/` folder (ignored by git), with the layout below. All paths are set in one place, `config.py`.
+No data are stored in this repository. The scripts expect the data in a local `data/` folder (ignored by git), with the layout below. All paths are set in `config.py`.
 
 ```
 AO25_visibility_analysis/
@@ -57,7 +57,7 @@ AO25_visibility_analysis/
 │   │   ├── AO25_TAFs.xlsx                                        Zenodo
 │   │   ├── AO25_Icestations_red.xlsx                             Zenodo
 │   │   ├── AO2025_ship_position_hourly.csv                       Zenodo
-│   │   ├── asi-AMSR2-n6250-20250816-v5.4.nc                      University of Bremen (see below)
+│   │   ├── asi-AMSR2-n6250-20250816-v5.4.nc                      University of Bremen 
 │   │   └── ifs/
 │   │       ├── ifs_oper_oden_20250812_20250915_day1p5_12z.nc     Zenodo (or step 0)
 │   │       └── ifs_ens_oden_20250812_20250915_day1p5_12z.nc      Zenodo (or step 0)
@@ -73,12 +73,12 @@ AO25_visibility_analysis/
 | File | Content | Source |
 |---|---|---|
 | `PWD22_PresentWeatherSensor_AO2025_30s_v01.nc` | PWD22 visibility, 1-min and 10-min values, 30-s records | Brooks, I. and Schulte, L. (2026), Bolin Centre Database, https://doi.org/10.17043/oden-ao-2025-present-weather-1 |
-| `AO25_TAFs.xlsx` | TAFs issued on Oden, 12 Aug – 15 Sep 2025 (none on 14 Sep) | Zenodo |
+| `AO25_TAFs.xlsx` | TAFs issued on Oden, 12 Aug – 15 Sep 2025 | Zenodo |
 | `AO25_Icestations_red.xlsx` | Helicopter flights to ice stations (time, aborted/successful) | Zenodo |
 | `AO2025_ship_position_hourly.csv` | Hourly ship position (time, lat, lon) | Zenodo |
 | `ifs_oper_..._day1p5_12z.nc` | IFS deterministic forecast at the grid point nearest to Oden: surface fields (incl. visibility) and model-level profiles (levels 74–137) | Zenodo / step 0 |
 | `ifs_ens_..._day1p5_12z.nc` | IFS ensemble surface visibility, members 1–50 | Zenodo / step 0 |
-| `asi-AMSR2-n6250-20250816-v5.4.nc` | AMSR2 sea-ice concentration, 16 Aug 2025 (only for Fig. 1) | University of Bremen, [URL TO ADD]; Spreen et al. (2008) [CITATION NEEDED] |
+| `asi-AMSR2-n6250-20250816-v5.4.nc` | AMSR2 sea-ice concentration, 16 Aug 2025 (only for Fig. 1) | University of Bremen; Spreen et al. (2008) |
 
 The IFS files are derived from ECMWF operational forecasts; retrieving them again (step 0) requires MARS access.
 
@@ -99,8 +99,7 @@ pip install -r requirements.txt
 
 ## Workflow
 
-Run the scripts **from the repository folder** (they import `config.py`, `utils.py` and `vis_functions.py`).
-They are written as cell scripts (`#%%`), so they can also be run cell by cell in VS Code or Spyder; in that case set the working directory to the repository folder.
+Run the scripts from the repository folder (they import `config.py`, `utils.py` and `vis_functions.py`).
 
 To run the whole chain (steps 1–5):
 
@@ -144,9 +143,7 @@ Tables are printed to screen. In the code the ensemble products are named `Ens_P
 | Paper | Produced by | Output file (in `figures/`) |
 |---|---|---|
 | Fig. 1 (left) – cruise track and sea ice | `4_overview_plots.py` | `timeseries/shiptrack_daily_annotations_ice.{png,pdf}` |
-| Fig. 1 (right) – photograph | – | not produced by code |
 | Fig. 2 – visibility time series and flights | `4_overview_plots.py` | `timeseries/visibility_timeseries_flightwindows.{png,pdf}` |
-| Fig. 3 – TAF interpretation example | – | not produced by these scripts |
 | Table 2a, 2b – contingency table and metrics, low visibility | `5_evaluate_forecasts.py` | printed: `EVALUATION SUMMARY (ENTIRE CRUISE - LOW VISIBILITY WINDOW)`; SEEPS column from `VISIBILITY SEEPS SKILL`, row `Entire Cruise` |
 | Fig. 4 – performance diagrams, entire cruise | `5_evaluate_forecasts.py` | `evaluation/performance_matrix_redux.{png,pdf}` |
 | Fig. 5 – rank histogram | `5_evaluate_forecasts.py` | `evaluation/talagrand.{png,pdf}` |
@@ -164,6 +161,7 @@ The scripts also write diagnostic figures that are not in the paper (e.g. reliab
 
 If you use this code, please cite the paper above and the datasets:
 
+- Schulte, L., Donati, L. L., Lopez Garcia, V., Magnusson, L., Juuso, N., Svensson, G., and Brooks, I. M.: *A user-oriented approach to improving visibility forecasts over the Arctic Ocean*, [JOURNAL, YEAR, DOI — to be added].
 - Brooks, I. and Schulte, L. (2026). Visibility data from a present weather sensor on the 7th deck of icebreaker Oden, expedition Canada-Sweden Arctic Ocean, 2025. Dataset version 1. Bolin Centre Database. https://doi.org/10.17043/oden-ao-2025-present-weather-1
 - [Zenodo dataset — to be added]
 
@@ -171,9 +169,8 @@ TAF strings are parsed with [python-metar-taf-parser](https://github.com/mivek/p
 
 ## License
 
-GNU General Public License v3.0, see `LICENSE`.
+GNU General Public License v3.0.
 
 ## Contact
 
 Lorenzo Luca Donati (lorenzo.luca.donati@misu.su.se), Department of Meteorology, Stockholm University
-Luise Schulte, University of Cologne
