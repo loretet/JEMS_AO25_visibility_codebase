@@ -45,7 +45,7 @@ CONFIG = {
     'start_date': START_DATE,
     'end_date': END_DATE,
     'save_figures': True,
-    'download': False,
+    'download': True,   # download from the Bolin Centre only if the raw file is not already present
     'download_link': "https://bolin.su.se/data/s3/upload-next/next-s3-uploads/138b9309-929c-464c-916f-178d032534e3/Oden-AO2025-present-weather.zip",
     'preprocess_to_clean_1_min': False,       # Should be set to False (use raw PWD output as starting point for hourly processing)
     'paths': {
@@ -58,7 +58,8 @@ CONFIG = {
 
 #%% 2. DOWNLOAD OBSERVATIONS
 # Download and extract the raw observations when needed.
-if CONFIG['download']:
+raw_obs_file = os.path.join(CONFIG['paths']['obs_in_dir'], CONFIG['paths']['obs_in_file'])
+if CONFIG['download'] and not os.path.exists(raw_obs_file):
     link = CONFIG['download_link']
     print(f"Ensuring download path exists: {CONFIG['paths']['obs_in_dir']}")
     os.makedirs(CONFIG['paths']['obs_in_dir'], exist_ok=True)

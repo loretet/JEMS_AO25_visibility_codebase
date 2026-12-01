@@ -34,6 +34,7 @@ AO25_visibility_analysis/
 ├── LICENSE                         GNU GPL v3
 ├── requirements.txt                Python packages
 ├── check_dependencies.py           checks/installs missing packages
+├── run_all.py                      runs steps 1–5 in order
 ├── config.py                       all input/output paths, periods, threshold
 ├── utils.py                        extinction parametrisations, plotting helpers
 ├── vis_functions.py                TAF parsing, verification metrics, plotting
@@ -101,6 +102,14 @@ pip install -r requirements.txt
 Run the scripts **from the repository folder** (they import `config.py`, `utils.py` and `vis_functions.py`).
 They are written as cell scripts (`#%%`), so they can also be run cell by cell in VS Code or Spyder; in that case set the working directory to the repository folder.
 
+To run the whole chain (steps 1–5):
+
+```bash
+python run_all.py          # all steps
+python run_all.py 4 5      # only selected steps
+```
+
+Figures go to `figures/`; the printed tables and the Python/package versions are written to `figures/run_log.txt`.
 To reproduce the paper figures from the Zenodo files it is enough to run steps 4 and 5. Steps 1–3 regenerate the files in `data/processed/`.
 
 | Step | Script | Input | Output |
@@ -116,7 +125,7 @@ To reproduce the paper figures from the Zenodo files it is enough to run steps 4
 Retrieves day-1.5 forecasts (steps 12–36 h of the 12 UTC run) on the native O1280 grid, extracts the grid point nearest to the ship at each valid hour, and saves daily files, which the `2_`/`4_` scripts concatenate. Set the output directories in the `CONFIG` dictionaries of the four scripts, then copy the concatenated files to `data/raw/ifs/`.
 
 ### Step 1 – Observations
-`CONFIG['download'] = True` downloads and unzips the Bolin Centre archive into `data/raw/obs/`. Keep `CONFIG['preprocess_to_clean_1_min'] = False` to reproduce the paper (the raw PWD22 output is used directly). The variable used in the paper is `visas10m_minimum`: the minimum 10-min visibility within the hour centred on each full hour. Harmonic and arithmetic hourly means are also saved (Supplement S1).
+If the PWD22 file is not in `data/raw/obs/`, the script downloads and unzips the Bolin Centre archive there (`CONFIG['download'] = True`). Keep `CONFIG['preprocess_to_clean_1_min'] = False` to reproduce the paper (the raw PWD22 output is used directly). The variable used in the paper is `visas10m_minimum`: the minimum 10-min visibility within the hour centred on each full hour. Harmonic and arithmetic hourly means are also saved (Supplement S1).
 
 ### Step 2 – Persistence
 `persistence_10m_minimum` is the variable used in the paper: the hourly value at 06 UTC (minimum 10-min visibility between 05:30 and 06:30 UTC), kept until 05 UTC of the next day.
