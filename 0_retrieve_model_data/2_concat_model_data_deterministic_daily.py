@@ -1,5 +1,14 @@
+"""
+Step 0 - Concatenate the daily IFS deterministic point files (output of
+1_retrieve_model_data_deterministic.py) into one NetCDF file covering the cruise.
+
+The output file name is built from the first/last valid date. Copy the result
+to data/raw/ifs/ (file name as in config.PATHS['ifs_oper']).
+Set CONFIG paths to your own directories before running.
+"""
 # %%
 import os
+from pathlib import Path
 
 import xarray as xr
 import numpy as np
@@ -14,7 +23,7 @@ import seaborn as sns
 CONFIG = {
     "outpath_point_daily": "/perm/nelc/ao2025/ifs/oper/daily_day1p5_12z",
     "outpath": f"/perm/nelc/ao2025/ifs/oper",
-    "model_level_file": "/home/nelc/Projects/visibility_study/AO25_visibility_analysis/retrieve_model_data/ml137.csv"
+    "model_level_file": Path(__file__).resolve().parent / "ml137.csv",   # ECMWF L137 model-level a/b coefficients
 }
 
 # %%

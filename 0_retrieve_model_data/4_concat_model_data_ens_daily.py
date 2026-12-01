@@ -1,3 +1,11 @@
+"""
+Step 0 - Concatenate the daily IFS ensemble point files (output of
+3_retrieve_model_data_ens.py) into one NetCDF file covering the cruise.
+
+The output file name is built from the first/last valid date. Copy the result
+to data/raw/ifs/ (file name as in config.PATHS['ifs_ens']).
+Set CONFIG paths to your own directories before running.
+"""
 # %%
 import os
 

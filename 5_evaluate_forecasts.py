@@ -1,6 +1,27 @@
-# Maintainer: L.L. Donati - lorenzo.luca.donati@misu.su.se
-# Scripts for "On the predictability of near-surface visibility over the Arctic Ocean"
-# by Luise Schulte, Lorenzo Luca Donati, Vania Lopez Garcia, Linus Magnusson, Ian M. Brooks
+"""
+Step 5 - Forecast evaluation (Sections 3.4 and 4 of the paper).
+
+Converts the TAFs to hourly visibility (Base, Pessimistic, Optimistic), loads
+the IFS deterministic, LowLvlMean, ensemble and persistence forecasts, and
+evaluates them against the hourly observations within the TAF validity windows:
+contingency tables, POD, FAR, bias, CSI, ETS, performance diagrams, rank
+histogram and SEEPS.
+
+Input : PATHS['taf'], PATHS['obs_hourly'], PATHS['ifs_oper'], PATHS['ifs_ens'],
+        PATHS['ifs_lowlvlmean'], PATHS['persistence']
+Output: figures in FIG_DIR/evaluation, tables printed to screen
+Paper figures/tables:
+    Fig. 4   performance_matrix_redux   (low and high visibility, entire cruise)
+    Fig. 5   talagrand
+    Fig. 6   seeps
+    Fig. S4  performance_matrix          (entire cruise + the three periods)
+    Table 2  printed: "EVALUATION SUMMARY (... LOW VISIBILITY WINDOW)" (a, b)
+             and "VISIBILITY SEEPS SKILL" (SEEPS column, row "Entire Cruise")
+
+Maintainer: L.L. Donati - lorenzo.luca.donati@misu.su.se
+Paper: "A user-oriented approach to improving visibility forecasts over the Arctic Ocean"
+by L. Schulte, L.L. Donati, V. Lopez Garcia, L. Magnusson, N. Juuso, G. Svensson, I.M. Brooks
+"""
 
 # AI disclosure:
 # AI was used to populate this script with comments and docstrings, and to
@@ -21,50 +42,45 @@ import os
 #%% 1. CONFIGURATION AND REGISTRY
 # All parameters, paths, and metadata governing the analysis.
 
-RUN_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study"
-IMG_DIR="/Users/lodo0477/Documents/PhD/Research/Visibility study/figures_final_prova/"
+from config import PATHS, FIG_DIR, START_DATE, END_DATE, PERIODS, FOG_THRESH_KM
+
+IMG_DIR = str(FIG_DIR / "evaluation")
 CONFIG = {
-    'fog_thresh': 0.8,
+    'fog_thresh': FOG_THRESH_KM,  # km
     'higher_than_fog_thresh': False,
     'model_24h': False,
-    'start_date': '2025-08-12 00:00',
-    'end_date': '2025-09-16 00:00',
+    'start_date': START_DATE,
+    'end_date': END_DATE,
     'time_res': 'h',
     'paths': {
-        'taf': f'{RUN_DIR}/AO25_TAFs.xlsx',
-        'obs': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin2.nc',
-        'ens': f'{RUN_DIR}/model_data/ifs_ens_oden_20250812_20250915_day1p5_12z.nc'
+        'taf': PATHS['taf'],
+        'obs': PATHS['obs_hourly'],
+        'ens': PATHS['ifs_ens'],
     },
     'obs_var': 'visas10m_minimum'  # visas10m_harmonic fairer for model eval. but less user-oriented
 }
-
-PERIODS = [
-    ('2025-08-12 00:00', '2025-08-16 12:00', 'Period 1'),
-    ('2025-08-16 13:00', '2025-09-03 00:00', 'Period 2'),
-    ('2025-09-03 01:00', '2025-09-16 00:00', 'Period 3'),
-    (CONFIG['start_date'], CONFIG['end_date'], 'Entire Cruise')
-]
 
 # The registry defines HOW data is loaded and evaluated. 
 # Types: 'det' (deterministic), 'pers' (persistence), 'ens_prob' (ensemble probability)
 LOWLVLMEAN_LVLS = 8
 MODEL_REGISTRY = {
     'IFS': {
-        'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250812_20250915_day1p5_12z.nc',
+        'path': PATHS['ifs_oper'],
         'type': 'det', 'var': 'vis', 'color': 'blue'
     },
     'LowLvlMean': {
-        'path': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day1p5_new_visibility_diagnostic_v3.nc',
+        'path': PATHS['ifs_lowlvlmean'],
         'type': 'det', 'var': f'vis_from_hydro_lowLvlMean_{LOWLVLMEAN_LVLS}levels', 'color': 'tab:blue'
     },
     'Persistence': {
-        'path': f'{RUN_DIR}/model_data/AO2025_20250812-20250915_persistence_forecast_v3.nc',
+        'path': PATHS['persistence'],
         'type': 'pers', 'var': 'persistence_10m_minimum', 'color': 'black'
     },
     'Ens_P20':    {'type': 'ens_prob', 'thresh': 0.20, 'color': 'darkgreen'},
     'Ens_Median':    {'type': 'ens_prob', 'thresh': 0.50, 'color': 'tab:green'},
     'Ens_P80':    {'type': 'ens_prob', 'thresh': 0.80, 'color': 'lightgreen'}
-}  # for high visibility, P20 is optimistic ("as long as 20% of memebrs say it's clear, then it's clear.")
+}  # Naming in the paper: for low-visibility events Ens_P20 = Ens_Pessimistic, Ens_P80 = Ens_Optimistic.
+   # for high visibility, P20 is optimistic ("as long as 20% of memebrs say it's clear, then it's clear.")
    # on the other had, for low visibility it is pessimistic ("when even as low as 20% of memebrs say it's foggy, then it's foggy.")
 FC_STYLES = {
     'base':         {'color': 'red',     'label': 'TAF (Base)'},
@@ -266,12 +282,12 @@ for f,flag in enumerate([True, False]):
             dpi=300) for format in ["png","pdf"]]
 
 
-# 2. Metrics summary (example for entire period [3], considering both halves )
-fig1, fig2 = vf.plot_metrics_summary(matrix_results["high"][2]["splits"]["Full"])
+# 2. Metrics summary for the entire cruise (last entry of PERIODS), full TAF validity window
+fig1, fig2 = vf.plot_metrics_summary(matrix_results["high"][-1]["splits"]["Full"])
 fig1.suptitle("Windows of opportunity"); fig2.suptitle("Windows of opportunity")
 [fig1.savefig(os.path.join(IMG_DIR, f"metrics_summary_high_1.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 [fig2.savefig(os.path.join(IMG_DIR, f"metrics_summary_high_2.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
-fig1, fig2 = vf.plot_metrics_summary(matrix_results["low"][2]["splits"]["Full"])
+fig1, fig2 = vf.plot_metrics_summary(matrix_results["low"][-1]["splits"]["Full"])
 fig1.suptitle("Low visibility events"); fig2.suptitle("Low visibility events")
 [fig1.savefig(os.path.join(IMG_DIR, f"metrics_summary_low_1.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
 [fig2.savefig(os.path.join(IMG_DIR, f"metrics_summary_low_2.{format}"), dpi=300, bbox_inches="tight") for format in ["png","pdf"]]
@@ -317,8 +333,8 @@ ax_met.set_title("Log-Scale Visibility Time Series Comparison (Sub-Window Test)"
 
 # Three visibility categories:
 #   V <= 0.8 km
-#   0.8 < V <= 2.0 km
-#   V > 2.0 km
+#   0.8 < V <= 3.0 km
+#   V > 3.0 km
 # ONE common climatological SEEPS matrix is estimated from the full-cruise observations and reused for every period.
 
 SEEPS_THRESHOLDS = (0.8, 3.0)

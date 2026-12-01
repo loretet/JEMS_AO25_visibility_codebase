@@ -1,6 +1,11 @@
-# Maintainer: L.L. Donati - lorenzo.luca.donati@misu.su.se
-# Scripts for "On the predictability of near-surface visibility over the Arctic Ocean"
-# Authors: Luise Schulte, Lorenzo Luca Donati, Vania Lopez Garcia, Linus Magnusson, Ian M. Brooks
+"""
+Function library used by 5_evaluate_forecasts.py: TAF parsing, verification
+metrics (POD, FAR, bias, CSI, ETS, Brier score, SEEPS) and plotting.
+
+Maintainer: L.L. Donati - lorenzo.luca.donati@misu.su.se
+Paper: "A user-oriented approach to improving visibility forecasts over the Arctic Ocean"
+by L. Schulte, L.L. Donati, V. Lopez Garcia, L. Magnusson, N. Juuso, G. Svensson, I.M. Brooks
+"""
 
 #%% Imports
 import matplotlib.pyplot as plt

@@ -8,9 +8,13 @@
 #  The profile files are large, so you might put environment variable      #
 #  TMPDIR=$SCRATCH/mars or so.                                             #
 #  Also maybe don't run the profile in parallel.                           #
+#  Step 0 (run on the ECMWF HPC / with MARS access, not needed to reproduce  #
+#  the figures: the resulting point files are on Zenodo).                  #
+#  Ship track: ../data/raw/AO2025_ship_position_hourly.csv (Zenodo).       #
 ############################################################################
 
 from multiprocessing import Process
+from pathlib import Path
 
 import earthkit as ek
 import earthkit.data as ekd
@@ -23,9 +27,9 @@ from earthkit.geo.distance import nearest_point_haversine, nearest_point_kdtree,
 
 
 CONFIG = {
-    "path_ship_track": "AO2025_ship_position_hourly.csv",                 # directory with lots of space
+    "path_ship_track": Path(__file__).resolve().parents[1] / "data" / "raw" / "AO2025_ship_position_hourly.csv",
     "outpath_big": "/ec/res4/scratch/nelc/ifs/ao2025",                 # directory with lots of space
-    "outpath_point_daily": "/perm/nelc/ao2025/ifs/oper/daily_day1p5_12z"
+    "outpath_point_daily": "/perm/nelc/ao2025/ifs/oper/daily_day1p5_12z"   # must match 2_concat_model_data_deterministic_daily.py
 }
 
 

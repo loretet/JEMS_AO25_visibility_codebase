@@ -1,3 +1,10 @@
+"""
+Helper functions: log-axis formatting, extinction-coefficient parametrisations
+for cloud liquid, cloud ice, rain and snow (input mixing ratio in kg/kg, output
+extinction coefficient in 1/m), conversion between extinction coefficient and
+visibility (m), and journal figure widths.
+"""
+
 def set_nice_log_ticks(ax, which='both'):
     import matplotlib.ticker as mticker
     if which in ['both', 'y']:

@@ -1,2 +1,16 @@
+# Data are not stored on GitHub (Bolin Centre Database + Zenodo, see README)
+data/
 *.xlsx
+*.nc
+*.grib
+*.csv
+!0_retrieve_model_data/ml137.csv
 
+# Output
+figures/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store

@@ -1,3 +1,15 @@
+"""
+Step 4 - Overview figures of the cruise.
+
+Plots the ship track on the AMSR2 sea-ice concentration map, and the observed
+visibility time series together with the helicopter flights, the 800 m
+threshold, the three sub-periods and the TAF validity times.
+
+Input : PATHS['obs_hourly'], PATHS['icestations'], PATHS['ship_track'], PATHS['sea_ice']
+Output: figures only
+Paper figures: Fig. 1 left (shiptrack_daily_annotations_ice)
+               Fig. 2      (visibility_timeseries_flightwindows)
+"""
 # %%
 import os
 import xarray as xr
@@ -26,27 +38,21 @@ sns.set_style("whitegrid")
 #%% 1. CONFIGURATION AND REGISTRY
 # All parameters, paths, and metadata governing the analysis.
 
-RUN_DIR="/home/nelc/Projects/visibility_study"
-IMG_DIR="/home/nelc/Projects/visibility_study/Figures"
+from config import PATHS, FIG_DIR, START_DATE, END_DATE, PERIODS, FOG_THRESH_KM
+
+IMG_DIR = str(FIG_DIR)
 CONFIG = {
-    'fog_thresh': 0.8,
-    'start_date': '2025-08-12 00:00',
-    'end_date': '2025-09-16 00:00',
+    'fog_thresh': FOG_THRESH_KM,
+    'start_date': START_DATE,
+    'end_date': END_DATE,
     'paths': {
-        'obs': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc',
-        'icestations': f'{RUN_DIR}/AO25_visibility_analysis/AO25_Icestations_red.xlsx',
-        'sea_ice': f'{RUN_DIR}/obs_data/asi-AMSR2-n6250-20250816-v5.4.nc',
-        'ship_track': f'{RUN_DIR}/AO25_visibility_analysis/retrieve_model_data/AO2025_ship_position_hourly.csv',
+        'obs': PATHS['obs_hourly'],
+        'icestations': PATHS['icestations'],
+        'sea_ice': PATHS['sea_ice'],
+        'ship_track': PATHS['ship_track'],
     },
     'obs_var': 'visas10m_minimum'
 }
-
-PERIODS = [
-    ('2025-08-12 00:00', '2025-08-16 12:00', 'Period 1'),
-    ('2025-08-16 13:00', '2025-09-03 00:00', 'Period 2'),
-    ('2025-09-03 01:00', '2025-09-16 00:00', 'Period 3'),
-    (CONFIG['start_date'], CONFIG['end_date'], 'Entire Cruise')
-]
 
 # %%
 # Define start and end date for data retrieval (max time range from MODF))

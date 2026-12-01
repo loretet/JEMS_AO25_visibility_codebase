@@ -10,9 +10,13 @@
 #  to a directory with lots of space,                                      #
 #  TMPDIR=$SCRATCH/mars or so.                                             #
 #  Also maybe don't run the profile in parallel.                           #
+#  Step 0 (run on the ECMWF HPC / with MARS access, not needed to reproduce  #
+#  the figures: the resulting point files are on Zenodo).                  #
+#  Ship track: ../data/raw/AO2025_ship_position_hourly.csv (Zenodo).       #
 ############################################################################
 
 from multiprocessing import Process
+from pathlib import Path
 
 import earthkit as ek
 import earthkit.data as ekd
@@ -25,9 +29,9 @@ from earthkit.geo.distance import nearest_point_haversine, nearest_point_kdtree,
 
 
 CONFIG = {
-    "path_ship_track": "AO2025_ship_position_hourly.csv",
+    "path_ship_track": Path(__file__).resolve().parents[1] / "data" / "raw" / "AO2025_ship_position_hourly.csv",
     "outpath_big": "/ec/res4/scratch/nelc/ifs/ao2025",                 # directory with lots of space
-    "outpath_point_daily": "/perm/nelc/ao2025/ifs/ens/daily_day1p5"
+    "outpath_point_daily": "/perm/nelc/ao2025/ifs/ens/daily_day1p5_12z"   # must match 4_concat_model_data_ens_daily.py
 }
 
 
@@ -51,7 +55,7 @@ levels = '/'.join(map(str, levels))
 init_time = '12:00:00'
 
 # Which initialisation dates to retrieve
-dates_list = pd.date_range('2025-08-11', '2025-09-15')
+dates_list = pd.date_range('2025-08-11', '2025-09-14')   # same as deterministic; 14 Sep 12Z +36 h reaches 16 Sep 00 UTC
 dates_list = [str(d.date()) for d in dates_list]
 # dates = '/'.join(map(str, dates_list))
 
@@ -218,7 +222,7 @@ def surface_date(date):
     if retrieve_data:
         ds = retrieve_surface_date(date, save=True).to_fieldlist()
     else:
-        file = f"{outpath}/ens_fc_1d_12to36_12z_{date}.grib"
+        file = f"{outpath}/ens_fc_1d_12to36_{date}.grib"
         ds = ekd.from_source("file", file).to_fieldlist()
         print(f"Read file {file}")
 

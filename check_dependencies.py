@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Check/install dependencies for visibility study."""
+"""Check which required packages are missing and optionally install them.
+The list below is the same as in requirements.txt (keys: import name, values: pip name).
+
+Usage:  python check_dependencies.py
+(Equivalent to:  pip install -r requirements.txt)
+"""
 
 import importlib.util
 import shutil
@@ -13,8 +18,8 @@ PYTHON_PACKAGES = {
     "netCDF4": "netCDF4",
     "matplotlib": "matplotlib",
     "seaborn": "seaborn",
-    "scikit-learn": "scikit-learn",
-    "metar-taf-parser-mivek": "metar-taf-parser-mivek",
+    "sklearn": "scikit-learn",
+    "metar_taf_parser": "metar-taf-parser-mivek",
     "requests": "requests",
     "openpyxl": "openpyxl",
     "bottleneck": "bottleneck",

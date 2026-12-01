@@ -1,9 +1,18 @@
-# %% [markdown]
-# # Creating persistence forecasts
-# In the recommendation for verifying local forecasts, they suggest to evaluate model's and forecaster's forecast against a persistence forecast to asses the added value of both.
-# 
-# Nurmi 2003: "Recommendations on the verification of local weather forecasts",
-# https://www.ecmwf.int/sites/default/files/elibrary/2003/11401-recommendations-verification-local-weather-forecasts.pdf
+"""
+Step 2 - Create the persistence baseline forecast (Section 3.2).
+
+The persistence forecast takes the hourly visibility at 06 UTC (i.e. the
+minimum 10-min visibility between 05:30 and 06:30 UTC, when the TAF was drafted)
+and keeps it constant until 05 UTC of the following day. The variable used in
+the paper is `persistence_10m_minimum`.
+
+Reference: Nurmi (2003), Recommendations on the verification of local weather
+forecasts, ECMWF. https://doi.org/10.21957/Y1Z1THG5L
+
+Input : PATHS['obs_hourly']  (from 1_process_observations.py)
+Output: PATHS['persistence']
+Paper figures: none (diagnostic plots only)
+"""
 
 # %%
 import xarray as xr
@@ -20,11 +29,12 @@ sns.set_context('talk')
 #%% 1. CONFIGURATION AND REGISTRY
 # All parameters, paths, and metadata governing the analysis.
 
-RUN_DIR="/home/nelc/Projects/visibility_study"
+from config import PATHS
+
 CONFIG = {
     'paths': {
-        'obs_in': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc',
-        'persist_out': f'{RUN_DIR}/obs_data/AO2025_20250812-20250915_persistence_forecast_v3.nc'
+        'obs_in': PATHS['obs_hourly'],
+        'persist_out': PATHS['persistence'],
     },
 }
 

@@ -1,11 +1,24 @@
-# %% [markdown]
-# # Process observations
-# Convert raw observations into hourly visibility metrics for model verification.
-# The study uses the minimum 10-minute visibility within each hour, centered on the hour.
-#
-# Data Reference:
-# 
-# Ian Brooks, Luise Schulte (2026) Visibility data from a present weather sensor on the 7th deck of icebreaker Oden, expedition Canada-Sweden Arctic Ocean, 2025. Dataset version 1. Bolin Centre Database. https://doi.org/10.17043/oden-ao-2025-present-weather-1
+"""
+Step 1 - Process the visibility observations.
+
+Converts the PWD22 present-weather-sensor output (30-s records containing the
+1-min and 10-min visibility) into hourly visibility values. The value used in
+the paper is `visas10m_minimum`: the minimum of the 10-min visibility within the
+1-hour interval centred on each full hour (Section 2.1). Other hourly
+aggregates (harmonic and arithmetic means) are kept for Supplement S1.
+
+Input : Bolin Centre Database, PATHS['obs_raw_dir'] / PATHS['obs_raw_file']
+        (downloaded automatically if CONFIG['download'] = True)
+Output: PATHS['obs_hourly']
+Paper figures: Fig. S1 (obs_processing_reducedSet_2025-09-12),
+               Fig. S2 (visibility_category_counts_obsProcessing_percentage)
+
+Data reference:
+Brooks, I. and Schulte, L. (2026). Visibility data from a present weather sensor
+on the 7th deck of icebreaker Oden, expedition Canada-Sweden Arctic Ocean, 2025.
+Dataset version 1. Bolin Centre Database.
+https://doi.org/10.17043/oden-ao-2025-present-weather-1
+"""
 
 # %%
 import requests
@@ -25,19 +38,20 @@ sns.set_context('talk')
 #%% 1. CONFIGURATION
 # Paths, time range, and observation download settings.
 
-RUN_DIR="/home/nelc/Projects/visibility_study"
-IMG_DIR="/home/nelc/Projects/visibility_study/Figures"
+from config import PATHS, FIG_DIR, START_DATE, END_DATE
+
+IMG_DIR = str(FIG_DIR)
 CONFIG = {
-    'start_date': '2025-08-12 00:00',
-    'end_date': '2025-09-16 00:00',
+    'start_date': START_DATE,
+    'end_date': END_DATE,
     'save_figures': True,
     'download': False,
     'download_link': "https://bolin.su.se/data/s3/upload-next/next-s3-uploads/138b9309-929c-464c-916f-178d032534e3/Oden-AO2025-present-weather.zip",
     'preprocess_to_clean_1_min': False,       # Should be set to False (use raw PWD output as starting point for hourly processing)
     'paths': {
-        'obs_in_dir': f'{RUN_DIR}/obs_data/download/',
-        'obs_in_file': f'PWD22_PresentWeatherSensor_AO2025_30s_v01.nc',
-        'obs_out': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc',
+        'obs_in_dir': str(PATHS['obs_raw_dir']),
+        'obs_in_file': PATHS['obs_raw_file'],
+        'obs_out': str(PATHS['obs_hourly']),
     },
 }
 
@@ -219,6 +233,7 @@ else:
         vis_hourly_10min_mean_centered.rename('visas10m_mean'),
     ], join='outer')
 
+os.makedirs(os.path.dirname(CONFIG['paths']['obs_out']), exist_ok=True)
 ds_hourly.to_netcdf(CONFIG['paths']['obs_out'])
 
 

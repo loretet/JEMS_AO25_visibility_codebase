@@ -1,3 +1,18 @@
+"""
+Step 3 - Process the IFS deterministic forecast and build the LowLvlMean diagnostic.
+
+Recomputes model visibility from the hydrometeor contents (cloud liquid, cloud
+ice, rain, snow) using the extinction parametrisations in utils.py, and builds
+the LowLvlMean diagnostic: the visibility parametrisation applied to the mean
+hydrometeor content of the N lowest model levels (N = 1..11). The paper uses
+N = 8, `vis_from_hydro_lowLvlMean_8levels` (Section 3.3, Supplement S2).
+
+Input : PATHS['ifs_oper']    (from 0_retrieve_model_data/)
+        PATHS['obs_hourly']  (from 1_process_observations.py)
+Output: PATHS['ifs_lowlvlmean']
+Paper figures: Fig. S3 (visibility_category_counts_lowLvlMeanRange)
+"""
+
 #%% Imports
 # Utilities for loading model/observation data, computing visibility diagnostics,
 # and producing the analysis figures.
@@ -15,17 +30,18 @@ plt.rcParams['figure.dpi'] = 300
 #%% 1. CONFIGURATION AND REGISTRY
 # All parameters, paths, and metadata governing the analysis.
 
-RUN_DIR="/home/nelc/Projects/visibility_study"
-IMG_DIR="/home/nelc/Projects/visibility_study/Figures"
+from config import PATHS, FIG_DIR
+
+IMG_DIR = str(FIG_DIR)
 CONFIG = {
     'visibility': {
         'bins': np.array([0,800,3000,100000]),
         'bin_labels': ['vis<=800m', '800m<vis<=3km', 'vis>3km'],
     },
     'paths': {
-        'model_in': f'{RUN_DIR}/model_data/ifs_oper_oden_20250812_20250915_day1p5_12z.nc',
-        'model_out': f'{RUN_DIR}/model_data/ifs_oper_oden_20250811_20250915_day1p5_new_visibility_diagnostic_v3.nc',
-        'obs_in': f'{RUN_DIR}/obs_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc',
+        'model_in': PATHS['ifs_oper'],
+        'model_out': PATHS['ifs_lowlvlmean'],
+        'obs_in': PATHS['obs_hourly'],
     },
 }
 
@@ -86,7 +102,6 @@ ds = xr.open_dataset(file)
 ds
 
 ds_obs_1h = xr.open_dataset(CONFIG['paths']['obs_in'])
-# ds_obs_1h = xr.open_dataset('visibility_study_data/AO2025_MDF_20250812-20250915_hourly_quantiles_10minmin.nc')
 ds_obs_1h
 
 #%% 5. MODEL EXTINCTION DIAGNOSTICS
@@ -404,7 +419,7 @@ common_time = pd.to_datetime(common_time)
 ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
-# Visibility categories: 0=<=800m, 1=800m-5km, 2=>5km
+# Visibility categories: 0=<=800m, 1=800m-3km, 2=>3km
 bins = CONFIG['visibility']['bins']
 n_levels = 11
 n_time = len(common_time)
@@ -551,7 +566,7 @@ common_time = pd.to_datetime(common_time)
 ds_this = ds.sel(time=common_time)
 ds_obs_1h_this = ds_obs_1h.sel(time=common_time)
 
-# Visibility categories: 0=<=800m, 1=800m-5km, 2=>5km
+# Visibility categories: 0=<=800m, 1=800m-3km, 2=>3km
 n_levels = 11
 n_time = len(common_time)
 
