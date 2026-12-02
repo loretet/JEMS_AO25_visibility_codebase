@@ -23,7 +23,7 @@ Verification uses an 800 m threshold (contingency table, POD, FAR, bias, CSI, ET
 | What | Where |
 |---|---|
 | Scripts (this repository) | GitHub: [https://github.com/loretet/JEMS_AO25_visibility_codebase](https://github.com/loretet/JEMS_AO25_visibility_codebase) |
-| PWD22 visibility observations | Bolin Centre Database, https://doi.org/10.17043/oden-ao-2025-present-weather-1 |
+| PWD22 visibility observations | Bolin Centre Database, [https://doi.org/10.17043/oden-ao-2025-present-weather-1](https://doi.org/10.17043/oden-ao-2025-present-weather-1) |
 | All other input data and the derived files | Zenodo, [https://doi.org/10.5281/zenodo.24744624](https://doi.org/10.5281/zenodo.24744624) |
 
 No data are stored in this repository. The scripts expect the data in a local `data/` folder (ignored by git), with the layout below. All paths are set in `config.py`.
@@ -72,7 +72,7 @@ AO25_visibility_analysis/
 
 | File | Content | Source |
 |---|---|---|
-| `PWD22_PresentWeatherSensor_AO2025_30s_v01.nc` | PWD22 visibility, 1-min and 10-min values, 30-s records | Brooks, I. and Schulte, L. (2026), Bolin Centre Database, https://doi.org/10.17043/oden-ao-2025-present-weather-1 |
+| `PWD22_PresentWeatherSensor_AO2025_30s_v01.nc` | PWD22 visibility, 1-min and 10-min values, 30-s records | Brooks, I. and Schulte, L. (2026), Bolin Centre Database |
 | `AO25_TAFs.xlsx` | TAFs issued on Oden, 12 Aug – 15 Sep 2025 | Zenodo |
 | `AO25_Icestations_red.xlsx` | Helicopter flights to ice stations (time, aborted/successful) | Zenodo |
 | `AO2025_ship_position_hourly.csv` | Hourly ship position (time, lat, lon) | Zenodo |
@@ -159,11 +159,13 @@ The scripts also write diagnostic figures that are not in the paper (e.g. reliab
 
 ## Citation
 
-If you use this code, please cite the paper above and the datasets:
+If you use this code, please cite the study:
 
 - Schulte, L., Donati, L. L., Lopez Garcia, V., Magnusson, L., Juuso, N., Svensson, G., and Brooks, I. M.: *A user-oriented approach to improving visibility forecasts over the Arctic Ocean*. Submitted to JEMS, 2026.
+
+Dataset citations:
 - Brooks, I. and Schulte, L. (2026). Visibility data from a present weather sensor on the 7th deck of icebreaker Oden, expedition Canada-Sweden Arctic Ocean, 2025. Dataset version 1. Bolin Centre Database. https://doi.org/10.17043/oden-ao-2025-present-weather-1
-- [Zenodo dataset — to be added]
+- Donati, L. L., & Schulte, L. (2026). Forecasts, TAFs and derived visibility datasets for evaluating visibility forecasts during the Canada-Sweden Arctic Ocean Expedition 2025 (AO2025, icebreaker Oden) (Version v1.0) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.24744624
 
 TAF strings are parsed with [python-metar-taf-parser](https://github.com/mivek/python-metar-taf-parser).
 
