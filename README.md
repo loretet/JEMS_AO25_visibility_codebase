@@ -22,7 +22,7 @@ Verification uses an 800 m threshold (contingency table, POD, FAR, bias, CSI, ET
 
 | What | Where |
 |---|---|
-| Scripts (this repository) | GitHub: [https://github.com/loretet/AO25_visibility_analysis](https://github.com/loretet/JEMS_AO25_visibility_codebase) |
+| Scripts (this repository) | GitHub: [https://github.com/loretet/JEMS_AO25_visibility_codebase](https://github.com/loretet/JEMS_AO25_visibility_codebase) |
 | PWD22 visibility observations | Bolin Centre Database, https://doi.org/10.17043/oden-ao-2025-present-weather-1 |
 | All other input data and the derived files | Zenodo, [DOI — to be added] |
 
