@@ -8,6 +8,7 @@ by L. Schulte, L.L. Donati, V. Lopez Garcia, L. Magnusson, N. Juuso, G. Svensson
 """
 
 #%% Imports
+import re
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import pandas as pd
@@ -80,6 +81,10 @@ def TAF_parser(taf_string, debug=False):
         A structured TAF object containing visibility and trend information.
     """
     clean_taf = taf_string.strip()
+    # Remove line breaks and pressure groups (e.g. 'QNH 1011'): the parser
+    # otherwise reads the QNH value as a visibility in the preceding trend.
+    clean_taf = re.sub(r'\s+', ' ', clean_taf)
+    clean_taf = re.sub(r'\bQNH\s?\d{4}\b', '', clean_taf)
     if not clean_taf.startswith('TAF'):
         clean_taf = 'TAF ' + clean_taf
     
@@ -219,8 +224,11 @@ def df_TAF_gen(taf_table, time_vec, debug):
                     # so the NEXT trend starts from this new height
                     df.loc[end_t:taf_end, 'main_vis'] = t_vis
 
-                elif trend.type.name in ['TEMPO', 'PROB30', 'PROB40'] and t_vis is not None:
-                    df.loc[start_t:end_t, trend.type.name.lower()] = t_vis
+                elif trend.type.name in ['TEMPO', 'PROB'] and t_vis is not None:
+                    # The parser labels PROB30/PROB40 groups as 'PROB' and stores
+                    # the probability separately (trend.probability = 30 or 40).
+                    col = 'tempo' if trend.type.name == 'TEMPO' else f'prob{trend.probability}'
+                    df.loc[start_t:end_t, col] = t_vis
         except Exception as e:
             print(f"Error parsing row {idx}: {e}")
             continue
