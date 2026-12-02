@@ -1,7 +1,5 @@
 # Python packages needed to run steps 1-5.
-# TODO before publication: pin the versions used for the paper, e.g. run
-#   pip freeze | grep -i -E "numpy|pandas|xarray|netcdf4|matplotlib|seaborn|scikit-learn|metar|requests|openpyxl|bottleneck|rioxarray|cartopy"
-# in the environment that produced the figures and replace the lines below.
+
 numpy
 pandas
 xarray
