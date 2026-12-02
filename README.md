@@ -3,7 +3,7 @@
 Analysis code for the paper
 
 > Schulte, L., Donati, L. L., Lopez Garcia, V., Magnusson, L., Juuso, N., Svensson, G., and Brooks, I. M.:
-> *A user-oriented approach to improving visibility forecasts over the Arctic Ocean*, [JOURNAL, YEAR, DOI — to be added].
+> *A user-oriented approach to improving visibility forecasts over the Arctic Ocean*. Submitted to JEMS, 2026.
 
 The scripts evaluate visibility forecasts for helicopter operations from icebreaker Oden during the
 Canada-Sweden Arctic Ocean Expedition 2025 (AO2025). Hourly observed visibility (Vaisala PWD22) is compared with:
@@ -22,7 +22,7 @@ Verification uses an 800 m threshold (contingency table, POD, FAR, bias, CSI, ET
 
 | What | Where |
 |---|---|
-| Scripts (this repository) | GitHub: [https://github.com/loretet/AO25_visibility_analysis](https://github.com/loretet/JEMS_AO25_visibility_codebase) |
+| Scripts (this repository) | GitHub: [https://github.com/loretet/JEMS_AO25_visibility_codebase](https://github.com/loretet/JEMS_AO25_visibility_codebase) |
 | PWD22 visibility observations | Bolin Centre Database, https://doi.org/10.17043/oden-ao-2025-present-weather-1 |
 | All other input data and the derived files | Zenodo, [DOI — to be added] |
 
@@ -161,7 +161,7 @@ The scripts also write diagnostic figures that are not in the paper (e.g. reliab
 
 If you use this code, please cite the paper above and the datasets:
 
-- Schulte, L., Donati, L. L., Lopez Garcia, V., Magnusson, L., Juuso, N., Svensson, G., and Brooks, I. M.: *A user-oriented approach to improving visibility forecasts over the Arctic Ocean*, [JOURNAL, YEAR, DOI — to be added].
+- Schulte, L., Donati, L. L., Lopez Garcia, V., Magnusson, L., Juuso, N., Svensson, G., and Brooks, I. M.: *A user-oriented approach to improving visibility forecasts over the Arctic Ocean*. Submitted to JEMS, 2026.
 - Brooks, I. and Schulte, L. (2026). Visibility data from a present weather sensor on the 7th deck of icebreaker Oden, expedition Canada-Sweden Arctic Ocean, 2025. Dataset version 1. Bolin Centre Database. https://doi.org/10.17043/oden-ao-2025-present-weather-1
 - [Zenodo dataset — to be added]
 
